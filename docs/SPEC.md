@@ -1,0 +1,575 @@
+# JobPilot — Full Product & Technical Spec
+
+> Build brief for Claude Code. Build in the milestone order in §13. After each milestone: run lint/test/build, summarize what was done, and stop for review.
+
+---
+
+## 1. Product
+
+**Problem:** When applying to many jobs, it is hard to (a) know how well your resume fits each job, (b) write a tailored cover letter quickly, and (c) keep track of where each application is.
+
+**Solution:** JobPilot lets a user save jobs, get an AI fit analysis for each one against their resume, generate an honest cover letter, and move applications across a Kanban board.
+
+**Target user:** a developer actively job hunting (the owner is the first user).
+
+**Portfolio goals (what recruiters should notice):**
+- Full stack TypeScript (Next.js + NestJS)
+- Clean / hexagonal backend architecture
+- A real LLM feature with reliable structured output (JSON mode + Zod + retries)
+- Background job queue (BullMQ)
+- Tests + CI + live demo, all on free hosting
+
+---
+
+## 2. User Stories & Acceptance Criteria
+
+### US-1 Register / Login
+- As a user I can register with name, email, password (min 8 chars) and log in.
+- **AC:** duplicate email → 409 `EMAIL_TAKEN`; wrong password → 401 `INVALID_CREDENTIALS`; on success I land on `/board`. Session survives a page refresh (refresh token).
+
+### US-2 Resume
+- I can upload a PDF (≤ 2 MB) or paste text. The newest becomes my active resume; older ones are kept but inactive.
+- **AC:** non-PDF or > 2 MB → 400 with a clear message; extracted text shorter than 200 chars → 400 `RESUME_TOO_SHORT` ("Could not read enough text — try pasting it"). Resume page shows the extracted text (read-only) and upload date.
+
+### US-3 Add job
+- I can add a job: company*, title*, description* (min 100 chars), url, location, salary, status (default SAVED).
+- **AC:** after save I'm redirected to `/jobs/:id`; analysis starts automatically if I have an active resume. If I have no resume, the job page shows "Upload your resume to get an AI match score" with a link.
+
+### US-4 AI analysis
+- On the job page I see the analysis: match score ring, matched skills, missing skills, required/nice-to-have skills, 3 tips.
+- **AC:** while PENDING/PROCESSING a skeleton shows "Analyzing…"; page polls every 2 s and stops on DONE/FAILED. FAILED shows the error + "Retry" button. "Re-analyze" button exists on DONE (e.g. after a new resume).
+
+### US-5 Kanban board
+- Columns: Saved, Applied, Interview, Offer, Rejected (with counts). I can drag cards between columns and reorder within a column.
+- **AC:** order persists after refresh; moving to APPLIED sets `appliedAt` if empty; every status change creates a history row. Optimistic UI with rollback + toast on error. Search box filters cards by company/title.
+
+### US-6 Cover letter
+- On the job page "Cover letter" tab: pick tone (Formal / Friendly) and length (Short ≈150 words / Medium ≈250 words) → Generate.
+- **AC:** result is editable and has a Copy button; regenerating replaces it; it is saved on the analysis. Generated synchronously (one call, ≤ 30 s timeout) with a loading state.
+
+### US-7 Dashboard
+- Stat cards: Total jobs, Applied this week, Interviews, Interview rate (= jobs that reached INTERVIEW or OFFER ÷ jobs applied).
+- Bar chart: applications per week (last 8 weeks, by `appliedAt`).
+- "Top 5 missing skills": most frequent `missingSkills` across my DONE analyses.
+- **AC:** empty state when no jobs.
+
+### US-8 Follow-up reminder
+- A card in APPLIED with `appliedAt` older than 7 days shows an amber dot + tooltip "No update for N days — follow up?".
+
+### US-9 Notes & history
+- Job page has a Notes tab (autosave on blur) and a History tab (status changes with dates).
+
+### US-10 Demo account
+- Seeded demo user with a sample resume and 8 jobs across all columns, all with DONE analyses (pre-filled, no AI calls needed). Login page has "Try demo" button.
+
+---
+
+## 3. Tech Stack
+
+| Layer | Choice |
+|---|---|
+| Monorepo | pnpm workspaces (Turborepo optional) |
+| Web | Next.js 15 App Router, React 19, TypeScript |
+| UI | Tailwind CSS, shadcn/ui, lucide-react, next-themes (dark mode), sonner (toasts) |
+| Data | TanStack Query v5 |
+| Forms | React Hook Form + Zod (`@hookform/resolvers`) |
+| Board | @dnd-kit/core + @dnd-kit/sortable |
+| Charts | Recharts |
+| API | NestJS 10+, TypeScript |
+| DB | PostgreSQL (Neon) + Prisma |
+| Queue | BullMQ via `@nestjs/bullmq` + ioredis (Upstash Redis) |
+| AI | Google Gemini via `@google/genai` (primary); Groq via `groq-sdk` (fallback adapter) |
+| PDF | pdf-parse |
+| Auth | @nestjs/jwt + passport-jwt, bcrypt |
+| Validation | class-validator / class-transformer (API DTOs), Zod (shared + AI output) |
+| Security | helmet, @nestjs/throttler, CORS whitelist |
+| Docs | @nestjs/swagger at `/docs` |
+| Tests | Jest + Supertest (api), Vitest + React Testing Library (web) |
+| CI | GitHub Actions |
+
+Use current stable versions. Check the Gemini model name in Google AI Studio at build time (a "flash" model, e.g. `gemini-2.5-flash`) and keep it in an env var.
+
+---
+
+## 4. Architecture
+
+```
+Browser ── Next.js (Vercel)
+              │ REST + Bearer JWT
+              ▼
+         NestJS API (Render) ───────────► PostgreSQL (Neon)
+              │ queue.add('analyze', {analysisId})
+              ▼
+         BullMQ queue "analysis" (Upstash Redis)
+              │
+              ▼
+         AnalysisProcessor (same NestJS process)
+              │ IAiAnalyzer.analyze(resume, jd)
+              ▼
+         GeminiAnalyzerAdapter ──► Gemini API
+              │ Zod-validated result
+              ▼
+         PostgreSQL (Analysis.status = DONE)
+              ▲
+Web polls GET /jobs/:id/analysis every 2 s until DONE/FAILED
+```
+
+### Analysis flow (detailed)
+1. `CreateJobUseCase` saves the job. If the user has an active resume → `RequestAnalysisUseCase`.
+2. `RequestAnalysisUseCase` upserts `Analysis { status: PENDING, attempts: 0, error: null }` and enqueues `analyze` with `{ analysisId }`, `jobId: analysisId` (BullMQ dedupe), `attempts: 3`, `backoff: { type: 'exponential', delay: 5000 }`, `removeOnComplete: true`, `removeOnFail: 50`.
+3. `AnalysisProcessor.process()` → set PROCESSING, increment attempts → load job + active resume → `IAiAnalyzer.analyze()` → save results, status DONE, `model` name.
+4. On error: if attempts left, throw (BullMQ retries). On final failure (`@OnWorkerEvent('failed')` with `job.attemptsMade >= job.opts.attempts`) → status FAILED + short error message.
+5. Worker `limiter: { max: 10, duration: 60_000 }` to stay inside AI free-tier rate limits.
+
+### Free-tier notes (important)
+- **Render free** sleeps after ~15 min idle; first request takes ~30–60 s. The web app should show "Waking up the server…" if `/health` takes > 3 s.
+- **Upstash free** has a monthly command limit and BullMQ polls Redis while idle. Reduce idle traffic: worker options `drainDelay: 30` (seconds), `stalledInterval: 300_000`; queue `skipVersionCheck` not needed. While Render sleeps, the worker is off, so no commands are used. If the limit becomes a problem, swap to an in-DB queue (pg-boss) behind the same `IAnalysisQueue` port.
+- **Neon free** auto-suspends when idle (first query may be slow) — fine.
+- **Gemini free tier** is rate-limited; the limiter + retries handle 429s.
+
+### Ports (domain interfaces)
+```ts
+// core/domain/ports/ai-analyzer.port.ts
+export interface AnalysisResult {
+  requiredSkills: string[];
+  niceToHave: string[];
+  matchedSkills: string[];
+  missingSkills: string[];
+  matchScore: number;   // 0-100
+  tips: string[];       // exactly 3
+}
+export interface CoverLetterInput {
+  resumeText: string; jobTitle: string; company: string; jobDescription: string;
+  tone: 'FORMAL' | 'FRIENDLY'; length: 'SHORT' | 'MEDIUM'; applicantName: string;
+}
+export interface IAiAnalyzer {
+  readonly modelName: string;
+  analyze(resumeText: string, jobDescription: string): Promise<AnalysisResult>;
+  coverLetter(input: CoverLetterInput): Promise<string>;
+}
+
+// core/domain/ports/analysis-queue.port.ts
+export interface IAnalysisQueue { enqueue(analysisId: string): Promise<void>; }
+
+// core/domain/ports/pdf-parser.port.ts
+export interface IPdfParser { extractText(buffer: Buffer): Promise<string>; }
+```
+
+---
+
+## 5. Folder Structure
+
+```
+jobpilot/
+├── package.json                 # root scripts, "packageManager": "pnpm@..."
+├── pnpm-workspace.yaml          # apps/*, packages/*
+├── .env.example
+├── .github/workflows/ci.yml
+├── docs/SPEC.md
+├── apps/
+│   ├── web/
+│   │   ├── app/
+│   │   │   ├── layout.tsx                 # ThemeProvider, QueryProvider, Toaster
+│   │   │   ├── page.tsx                   # landing → redirect /board if logged in
+│   │   │   ├── (auth)/login/page.tsx
+│   │   │   ├── (auth)/register/page.tsx
+│   │   │   └── (app)/
+│   │   │       ├── layout.tsx             # auth guard + Sidebar + Topbar / mobile tab bar
+│   │   │       ├── board/page.tsx
+│   │   │       ├── dashboard/page.tsx
+│   │   │       ├── jobs/new/page.tsx
+│   │   │       ├── jobs/[id]/page.tsx
+│   │   │       ├── resume/page.tsx
+│   │   │       └── settings/page.tsx      # profile name, delete account
+│   │   ├── components/
+│   │   │   ├── ui/                        # shadcn
+│   │   │   ├── layout/ Sidebar.tsx Topbar.tsx MobileTabBar.tsx
+│   │   │   ├── board/ KanbanBoard.tsx KanbanColumn.tsx JobCard.tsx
+│   │   │   ├── job/ JobForm.tsx JobHeader.tsx NotesTab.tsx HistoryTab.tsx
+│   │   │   ├── analysis/ AnalysisPanel.tsx MatchScoreRing.tsx SkillChips.tsx TipsList.tsx AnalysisSkeleton.tsx
+│   │   │   ├── cover-letter/ CoverLetterTab.tsx
+│   │   │   ├── dashboard/ StatCard.tsx WeeklyChart.tsx TopMissingSkills.tsx
+│   │   │   └── common/ EmptyState.tsx ServerWaking.tsx
+│   │   ├── lib/ api-client.ts auth-store.ts query-keys.ts utils.ts
+│   │   ├── hooks/ useJobs.ts useJob.ts useAnalysis.ts useMoveJob.ts useStats.ts
+│   │   └── __tests__/
+│   └── api/
+│       ├── prisma/ schema.prisma seed.ts
+│       ├── test/ auth.e2e-spec.ts jobs.e2e-spec.ts
+│       └── src/
+│           ├── main.ts                    # helmet, CORS, ValidationPipe, Swagger, global prefix none
+│           ├── app.module.ts
+│           ├── core/
+│           │   ├── domain/
+│           │   │   ├── entities/ user.ts job.ts analysis.ts resume.ts
+│           │   │   ├── enums/ job-status.ts analysis-status.ts
+│           │   │   ├── repositories/ user.repository.ts job.repository.ts analysis.repository.ts resume.repository.ts status-change.repository.ts
+│           │   │   └── ports/ ai-analyzer.port.ts analysis-queue.port.ts pdf-parser.port.ts
+│           │   ├── application/
+│           │   │   ├── auth/ use-cases/{register,login,refresh,get-me}.use-case.ts  dtos/
+│           │   │   ├── resume/ use-cases/{upload-resume,paste-resume,get-active-resume}.use-case.ts
+│           │   │   ├── job/ use-cases/{create-job,list-jobs,get-job,update-job,move-job,delete-job}.use-case.ts
+│           │   │   ├── analysis/ use-cases/{request-analysis,get-analysis,retry-analysis,generate-cover-letter}.use-case.ts
+│           │   │   └── stats/ use-cases/get-stats.use-case.ts
+│           │   └── infrastructure/
+│           │       ├── prisma/ prisma.service.ts prisma.module.ts
+│           │       ├── repositories/ prisma-*.repository.ts
+│           │       ├── ai/ gemini-analyzer.adapter.ts groq-analyzer.adapter.ts prompts.ts analysis.schema.ts
+│           │       ├── queue/ bullmq-analysis-queue.adapter.ts analysis.processor.ts queue.module.ts
+│           │       ├── pdf/ pdf-parse.adapter.ts
+│           │       └── auth/ jwt.strategy.ts
+│           ├── presentation/ auth/ resume/ jobs/ analysis/ stats/ health/ (controllers)
+│           └── common/ guards/jwt-auth.guard.ts decorators/auth-user.decorator.ts
+│                       interceptors/response.interceptor.ts filters/http-exception.filter.ts
+│                       errors/error-codes.ts config/env.validation.ts
+└── packages/shared/src/
+    ├── enums.ts          # JobStatus, AnalysisStatus, Tone, Length
+    ├── schemas/          # zod: job.ts, auth.ts, analysis.ts, cover-letter.ts
+    └── index.ts
+```
+
+---
+
+## 6. Database (Prisma)
+
+```prisma
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+enum JobStatus { SAVED APPLIED INTERVIEW OFFER REJECTED }
+enum AnalysisStatus { PENDING PROCESSING DONE FAILED }
+enum Tone { FORMAL FRIENDLY }
+enum Length { SHORT MEDIUM }
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String
+  name             String
+  refreshTokenHash String?
+  isDemo           Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  resumes          Resume[]
+  jobs             Job[]
+}
+
+model Resume {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName  String?
+  text      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  @@index([userId, isActive])
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     String
+  title       String
+  url         String?
+  location    String?
+  salary      String?
+  description String
+  status      JobStatus @default(SAVED)
+  position    Float     @default(0)   // fractional ordering inside a column
+  notes       String?
+  appliedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  analysis    Analysis?
+  history     StatusChange[]
+  @@index([userId, status, position])
+}
+
+model Analysis {
+  id                String         @id @default(cuid())
+  jobId             String         @unique
+  job               Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status            AnalysisStatus @default(PENDING)
+  matchScore        Int?
+  requiredSkills    String[]
+  niceToHave        String[]
+  matchedSkills     String[]
+  missingSkills     String[]
+  tips              String[]
+  coverLetter       String?
+  coverLetterTone   Tone?
+  coverLetterLength Length?
+  model             String?
+  error             String?
+  attempts          Int            @default(0)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+}
+
+model StatusChange {
+  id        String     @id @default(cuid())
+  jobId     String
+  job       Job        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  from      JobStatus?
+  to        JobStatus
+  changedAt DateTime   @default(now())
+  @@index([jobId])
+}
+```
+
+**Board ordering:** `position` is a Float. Moving a card between neighbours A and B → `position = (A.position + B.position) / 2`; to the top → `first.position - 1`; to the bottom → `last.position + 1`; empty column → `0`. The client sends `{ status, beforeId?, afterId? }` and the API computes the position (in a transaction with the status change + history row).
+
+---
+
+## 7. API
+
+Base URL from env. JWT access token in `Authorization: Bearer`. All success responses: `{ success: true, message, data }`. Errors: `{ success: false, code, message }`.
+
+| Method | Path | Body / Query | Notes |
+|---|---|---|---|
+| GET | /health | – | `{ ok: true }` (no DB) — used to wake Render |
+| POST | /auth/register | `{ name, email, password }` | returns `{ user, accessToken, refreshToken }` |
+| POST | /auth/login | `{ email, password }` | same |
+| POST | /auth/demo | – | logs into the demo user |
+| POST | /auth/refresh | `{ refreshToken }` | rotates refresh token |
+| POST | /auth/logout | – | clears refresh hash |
+| GET | /auth/me | – | user |
+| POST | /resumes/upload | multipart `file` (PDF ≤ 2 MB) | becomes active |
+| POST | /resumes/text | `{ text }` | becomes active |
+| GET | /resumes/active | – | 404 `NO_ACTIVE_RESUME` if none |
+| POST | /jobs | job fields | creates job (+ queues analysis) |
+| GET | /jobs | `?q=&status=` | list with `analysis.matchScore/status` (board) |
+| GET | /jobs/:id | – | job + analysis + history |
+| PATCH | /jobs/:id | partial job fields / notes | |
+| PATCH | /jobs/:id/move | `{ status, beforeId?, afterId? }` | reorder + history |
+| DELETE | /jobs/:id | – | |
+| GET | /jobs/:id/analysis | – | `{ status, ...results, error }` |
+| POST | /jobs/:id/analysis | – | (re)request analysis; 400 `NO_ACTIVE_RESUME` |
+| POST | /jobs/:id/cover-letter | `{ tone, length }` | returns `{ coverLetter }`; throttled 5/min |
+| GET | /stats | – | dashboard data |
+
+**Token lifetimes:** access 15 min, refresh 7 days (stored hashed with bcrypt on the user; rotated on every refresh). Web stores tokens in memory + refresh token in `localStorage` (acceptable for a portfolio; note the trade-off in README).
+
+**Error codes** (`common/errors/error-codes.ts`): `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `UNAUTHORIZED`, `JOB_NOT_FOUND`, `NO_ACTIVE_RESUME`, `RESUME_TOO_SHORT`, `INVALID_FILE`, `ANALYSIS_NOT_FOUND`, `AI_UNAVAILABLE`, `RATE_LIMITED`, `VALIDATION_ERROR`.
+
+**Throttling:** global 100 req/min per IP; `/auth/*` 10/min; `/cover-letter` and `POST /analysis` 5/min.
+
+**Demo user protection:** demo user cannot change password/delete account; a nightly reset is optional (skip for MVP).
+
+---
+
+## 8. AI Design
+
+### Analysis prompt (`prompts.ts`)
+```
+You are an experienced technical recruiter.
+Compare the RESUME with the JOB DESCRIPTION and return ONLY JSON with this exact shape:
+{
+  "requiredSkills": string[],   // max 12, short canonical names: "React", "PostgreSQL", "AWS Lambda"
+  "niceToHave": string[],       // max 8
+  "matchedSkills": string[],    // required or nice-to-have skills clearly shown in the resume
+  "missingSkills": string[],    // required skills NOT shown in the resume
+  "matchScore": number,         // integer 0-100, mostly based on required skills and seniority fit
+  "tips": string[]              // exactly 3, each under 25 words, specific to this job
+}
+Rules:
+- Count a skill as matched only if the resume shows it. Never assume.
+- Tips must be honest: suggest how to present real experience or what to learn; never suggest claiming skills the resume does not show.
+- Output JSON only. No markdown.
+
+RESUME:
+<<<
+{resumeText}
+>>>
+
+JOB DESCRIPTION:
+<<<
+{jobDescription}
+>>>
+```
+
+### Cover letter prompt
+```
+Write a cover letter for {applicantName} applying to "{jobTitle}" at {company}.
+Tone: {tone}. Length: about {150|250} words. Plain text, no placeholders like [Company].
+STRICT RULES:
+- Use ONLY facts from the RESUME. Never invent employers, years, degrees, metrics or skills.
+- If the job needs a skill the resume does not show, do not claim it; you may say the applicant is keen to learn it.
+- End with a short call to action.
+RESUME: <<<{resumeText}>>>
+JOB DESCRIPTION: <<<{jobDescription}>>>
+```
+
+### Gemini adapter (sketch)
+```ts
+import { GoogleGenAI } from '@google/genai';
+
+@Injectable()
+export class GeminiAnalyzerAdapter implements IAiAnalyzer {
+  private ai = new GoogleGenAI({ apiKey: this.config.getOrThrow('GEMINI_API_KEY') });
+  readonly modelName = this.config.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
+  constructor(private readonly config: ConfigService) {}
+
+  async analyze(resumeText: string, jd: string): Promise<AnalysisResult> {
+    const prompt = buildAnalysisPrompt(trim(resumeText, 6000), trim(jd, 8000));
+    const res = await this.ai.models.generateContent({
+      model: this.modelName,
+      contents: prompt,
+      config: { responseMimeType: 'application/json', temperature: 0.2 },
+    });
+    return parseAnalysis(res.text);   // Zod; on failure retry ONCE with a "fix your JSON" message, then throw AiOutputError
+  }
+}
+```
+- `analysis.schema.ts` (Zod): arrays of trimmed non-empty strings (dedupe, cap lengths), `matchScore` coerced to int and clamped 0–100, `tips` length exactly 3 (slice/pad not allowed → invalid → retry).
+- Normalize: `matchedSkills` and `missingSkills` must not overlap (remove overlaps from missing).
+- Map provider errors: 429 → `RATE_LIMITED` (retryable), 5xx/timeout → retryable, 400/safety → non-retryable FAILED.
+- `AI_PROVIDER=gemini|groq` env chooses the adapter in `AiModule`.
+
+---
+
+## 9. UI / UX Design
+
+**Feel:** clean modern SaaS (Linear/Notion-like), calm, lots of white space.
+
+**Design tokens (Tailwind CSS variables, shadcn theme):**
+| Token | Light | Dark |
+|---|---|---|
+| background | #F8FAFC | #0B1120 |
+| card | #FFFFFF | #111827 |
+| border | #E2E8F0 | #1F2937 |
+| primary | #4F46E5 | #818CF8 |
+| success | #16A34A | #4ADE80 |
+| warning | #F59E0B | #FBBF24 |
+| danger | #DC2626 | #F87171 |
+| text | #0F172A | #E5E7EB |
+| muted text | #64748B | #94A3B8 |
+
+Font: Inter. Radius: 12px cards, 8px inputs/buttons. Spacing on an 8px grid. Shadows: subtle (`shadow-sm`), stronger on drag.
+
+**Score colors:** ≥ 75 success, 50–74 warning, < 50 danger. Same mapping for badge and ring.
+
+**Layout:**
+```
+┌───────────┬──────────────────────────────────────────────┐
+│  JobPilot │  🔍 Search jobs…              ☾  (avatar)    │
+│           ├──────────────────────────────────────────────┤
+│ ▣ Board   │                                              │
+│ ◔ Dashbrd │               page content                   │
+│ ＋ Add job │                                              │
+│ 📄 Resume │                                              │
+│ ⚙ Settings│                                              │
+└───────────┴──────────────────────────────────────────────┘
+Mobile (<768px): sidebar hidden → bottom tab bar (Board, Dashboard, Add, Resume)
+```
+
+**Board:**
+```
+Saved (3)        Applied (5)       Interview (2)    Offer (0)   Rejected (1)
+┌────────────┐  ┌────────────┐
+│ (A) Acme   │  │ (B) Beta  ●│  ● = follow-up dot
+│ Full Stack │  │ React Dev  │
+│ Bangkok    │  │ Remote     │
+│ [82%] 2d   │  │ [61%] 9d   │
+└────────────┘  └────────────┘
+```
+- Card: initial-letter avatar (color from company name hash), title (bold), company, location, score badge (or spinner while analyzing / "–" if none), relative date. Click → job page.
+- Columns scroll horizontally on mobile (snap per column).
+
+**Job page:**
+```
+← Back   Full Stack Developer — Acme Co.        [Status ▾] [⋯ Edit/Delete]
+Bangkok · ฿45k · link ↗
+┌───────────────┐  Matched ✅  React  Next.js  PostgreSQL  NestJS
+│      82%      │  Missing ⚠️  Go  Kubernetes
+│  match score  │  Tips: 1) … 2) … 3) …           [Re-analyze]
+└───────────────┘
+[ Description | Cover letter | Notes | History ]
+```
+
+**Dashboard:** 4 stat cards row → weekly bar chart (8 weeks) → "Top missing skills — learn next" list with counts.
+
+**States:** every list/page has loading skeletons, empty states (icon + one-line text + primary action), and error states with retry. Toasts for save/move/copy.
+
+**Accessibility:** keyboard drag-and-drop (dnd-kit keyboard sensor), visible focus rings, color is never the only signal (badges show the number), `aria-live` for analysis status.
+
+---
+
+## 10. Environment Variables (`.env.example`)
+
+```
+# apps/api
+DATABASE_URL=postgresql://...neon.tech/jobpilot?sslmode=require
+REDIS_URL=rediss://default:...@...upstash.io:6379
+JWT_ACCESS_SECRET=change-me
+JWT_REFRESH_SECRET=change-me-too
+AI_PROVIDER=gemini
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+GROQ_API_KEY=
+GROQ_MODEL=llama-3.3-70b-versatile
+WEB_ORIGIN=http://localhost:3000
+PORT=4000
+
+# apps/web
+NEXT_PUBLIC_API_URL=http://localhost:4000
+```
+Validate API env at startup with Zod (`common/config/env.validation.ts`); fail fast with a clear message.
+
+BullMQ connection: `new IORedis(REDIS_URL, { maxRetriesPerRequest: null, enableReadyCheck: false })`.
+
+---
+
+## 11. Seed Data (`prisma/seed.ts`)
+- Demo user: `demo@jobpilot.dev` / `demo1234`, `isDemo: true`, name "Demo User".
+- A realistic sample resume text (generic full stack developer, not the owner's real resume).
+- 8 jobs (fictional companies) spread over all 5 columns, realistic JDs (React/Node/NestJS/Go/AWS mixes), all with DONE analyses (hand-written results so seeding needs no AI), 2 with cover letters, `appliedAt` spread over the last 6 weeks so the chart has data, one APPLIED job 10 days old (shows the follow-up dot).
+
+---
+
+## 12. Quality, CI, Deploy
+
+**Tests (minimum):**
+- Use cases: register (dup email), login (bad password), create job (queues analysis only with resume), move job (position math + history + appliedAt), request analysis (no resume → error), processor (success → DONE; error → retry; final → FAILED), cover letter (passes tone/length).
+- `analysis.schema` parsing: valid, missing field, score 140 → clamped, overlap removal, non-JSON.
+- e2e: register → login → create job → GET job → move job.
+- Web: JobCard (badge colors, follow-up dot), MatchScoreRing, JobForm validation.
+
+**CI (`.github/workflows/ci.yml`):** on push/PR → setup pnpm + Node LTS → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm test` → `pnpm build`. Unit tests must not need DB/Redis/AI (fakes). e2e can use a Postgres service container.
+
+**Deploy:**
+1. Neon: create project → `DATABASE_URL`.
+2. Upstash: create Redis database → `REDIS_URL` (TLS `rediss://`).
+3. Google AI Studio: create API key.
+4. Render: Web Service, root `apps/api`, build `pnpm install && pnpm --filter api prisma migrate deploy && pnpm --filter api build`, start `node dist/main.js`, env vars, health check `/health`.
+5. Vercel: import repo, root `apps/web`, `NEXT_PUBLIC_API_URL` = Render URL. Add the Vercel URL to `WEB_ORIGIN`.
+6. Run seed once against production DB.
+
+**README must include:** one-line pitch, live demo link + "Try demo" note, 3–4 screenshots/GIF, features, architecture diagram (the one in §4), tech stack, "How AI output is kept reliable" section (JSON mode + Zod + retries + queue), local setup steps, env table, tests/CI badge, free-tier notes (Render cold start).
+
+---
+
+## 13. Milestones (build in this order, stop after each)
+
+| # | Milestone | Done when |
+|---|---|---|
+| M1 | Monorepo scaffold: pnpm workspaces, apps/web (Next.js + Tailwind + shadcn), apps/api (NestJS), packages/shared, ESLint/Prettier, root scripts, `.env.example` | `pnpm dev` runs both; `/health` returns ok |
+| M2 | Prisma schema + Neon connection, Response interceptor, exception filter, error codes, env validation, Swagger | migration applied; `/docs` loads |
+| M3 | Auth (register/login/refresh/logout/me/demo) + JWT guard + tests | auth e2e passes |
+| M4 | Resume upload/paste + pdf-parse + tests | PDF upload returns text |
+| M5 | Jobs CRUD + move (position math, history, appliedAt) + list/search + tests | all job use-case tests pass |
+| M6 | AI: ports, Gemini adapter, Zod schema, prompts, BullMQ queue + processor, analysis endpoints, cover letter + tests with fake analyzer | real job gets a DONE analysis locally |
+| M7 | Web: auth pages, api-client with refresh, app layout (sidebar/topbar/mobile tab bar), dark mode | can register/login/logout in UI |
+| M8 | Web: Add Job form, Job page (analysis panel with polling, tabs: description/notes/history), Resume page | full add-job → analysis flow works in UI |
+| M9 | Web: Kanban board with dnd-kit (optimistic move), search, follow-up dot | drag persists after refresh |
+| M10 | Web: Cover letter tab, Dashboard (stats, chart, top missing skills), empty/loading/error states | all pages have the 3 states |
+| M11 | Seed demo data, "Try demo" button, web tests, CI workflow | CI green |
+| M12 | Deploy (Render + Vercel + Neon + Upstash), README with screenshots, final polish | live demo works with demo login |
+
+---
+
+## 14. Out of Scope (MVP)
+Email notifications, Chrome extension, OAuth login, file storage for PDFs (only extracted text is stored), team/sharing features, payments.
+
+## 15. Later Ideas
+Chrome extension "Save this job" (LinkedIn/JobsDB), interview question generator per job, CSV export, email reminder for follow-ups, multiple resume versions per job type.
