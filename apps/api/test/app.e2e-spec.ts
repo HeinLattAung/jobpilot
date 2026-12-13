@@ -4,6 +4,7 @@ import { IsString, MinLength } from 'class-validator';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/config/app.setup';
+import { Public } from '../src/common/decorators/public.decorator';
 import { ResponseMessage } from '../src/common/decorators/response-message.decorator';
 import { AppNotFoundException } from '../src/common/errors/app.exception';
 import { ErrorCode } from '../src/common/errors/error-codes';
@@ -15,6 +16,7 @@ class EchoDto {
 }
 
 /** Test-only routes that exercise the global pipe, interceptor and filter. */
+@Public()
 @Controller('__test')
 class TestController {
   @Post('echo')

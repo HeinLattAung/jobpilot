@@ -9,6 +9,7 @@ onlyBuiltDependencies:
   - prisma
   - '@swc/core'
   - '@tailwindcss/oxide'
+  - bcrypt
   - esbuild
   - sharp
   - unrs-resolver

@@ -1,0 +1,137 @@
+import { FakeHasher, FakeTokenService } from '../../../../../test/fakes/auth.fakes';
+import { InMemoryUserRepository } from '../../../../../test/fakes/in-memory-user.repository';
+import { SessionService } from '../services/session.service';
+import { DemoLoginUseCase } from './demo-login.use-case';
+import { GetMeUseCase } from './get-me.use-case';
+import { LoginUseCase } from './login.use-case';
+import { LogoutUseCase } from './logout.use-case';
+import { RefreshUseCase } from './refresh.use-case';
+import { RegisterUseCase } from './register.use-case';
+
+const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
+
+function setup() {
+  const users = new InMemoryUserRepository();
+  const hasher = new FakeHasher();
+  const sessions = new SessionService(users, new FakeTokenService(), hasher);
+  return {
+    users,
+    register: new RegisterUseCase(users, hasher, sessions),
+    login: new LoginUseCase(users, hasher, sessions),
+    demo: new DemoLoginUseCase(users, sessions),
+    refresh: new RefreshUseCase(sessions),
+    logout: new LogoutUseCase(users),
+    getMe: new GetMeUseCase(users),
+  };
+}
+
+describe('RegisterUseCase', () => {
+  it('creates the user, hashes the password and returns a session without hashes', async () => {
+    const { register, users } = setup();
+    const session = await register.execute(ada);
+
+    expect(session.user).toEqual({
+      id: 'user-1',
+      email: ada.email,
+      name: ada.name,
+      isDemo: false,
+    });
+    expect(session.accessToken).toBeTruthy();
+    const stored = users.users.get('user-1');
+    expect(stored?.passwordHash).toBe('hashed:password1');
+    expect(stored?.refreshTokenHash).not.toContain(session.refreshToken);
+  });
+
+  it('rejects a duplicate email with EMAIL_TAKEN', async () => {
+    const { register } = setup();
+    await register.execute(ada);
+    await expect(register.execute(ada)).rejects.toMatchObject({ code: 'EMAIL_TAKEN', status: 409 });
+  });
+});
+
+describe('LoginUseCase', () => {
+  it('logs in with the right password', async () => {
+    const { register, login } = setup();
+    await register.execute(ada);
+    await expect(login.execute(ada)).resolves.toMatchObject({ user: { email: ada.email } });
+  });
+
+  it('gives the same error for a wrong password and an unknown email', async () => {
+    const { register, login } = setup();
+    await register.execute(ada);
+    const expected = {
+      code: 'INVALID_CREDENTIALS',
+      status: 401,
+      message: 'Email or password is incorrect',
+    };
+    await expect(login.execute({ ...ada, password: 'wrong' })).rejects.toMatchObject(expected);
+    await expect(login.execute({ ...ada, email: 'no@example.com' })).rejects.toMatchObject(
+      expected,
+    );
+  });
+});
+
+describe('DemoLoginUseCase', () => {
+  it('logs in to the seeded demo user', async () => {
+    const { demo, users } = setup();
+    await users.create({ name: 'Demo', email: 'd@example.com', passwordHash: 'x', isDemo: true });
+    await expect(demo.execute()).resolves.toMatchObject({ user: { isDemo: true } });
+  });
+
+  it('returns NOT_FOUND when the demo user is not seeded', async () => {
+    await expect(setup().demo.execute()).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+});
+
+describe('RefreshUseCase', () => {
+  const unauthorized = { code: 'UNAUTHORIZED', status: 401 };
+
+  it('rotates the token: the new one works, the used one does not', async () => {
+    const { register, refresh } = setup();
+    const first = await register.execute(ada);
+    const second = await refresh.execute(first.refreshToken);
+
+    expect(second.refreshToken).not.toBe(first.refreshToken);
+    await expect(refresh.execute(first.refreshToken)).rejects.toMatchObject(unauthorized);
+    await expect(refresh.execute(second.refreshToken)).resolves.toBeDefined();
+  });
+
+  it('lets only one of two simultaneous refreshes win', async () => {
+    const { register, refresh } = setup();
+    const { refreshToken } = await register.execute(ada);
+    const results = await Promise.allSettled([
+      refresh.execute(refreshToken),
+      refresh.execute(refreshToken),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+  });
+
+  it('rejects invalid tokens and tokens of deleted users', async () => {
+    const { register, refresh, users } = setup();
+    const { refreshToken } = await register.execute(ada);
+    await expect(refresh.execute('garbage')).rejects.toMatchObject(unauthorized);
+    users.users.clear();
+    await expect(refresh.execute(refreshToken)).rejects.toMatchObject(unauthorized);
+  });
+});
+
+describe('LogoutUseCase', () => {
+  it('stops the refresh token from working', async () => {
+    const { register, logout, refresh } = setup();
+    const session = await register.execute(ada);
+    await logout.execute(session.user.id);
+    await expect(refresh.execute(session.refreshToken)).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('GetMeUseCase', () => {
+  it('returns the public profile', async () => {
+    const { register, getMe } = setup();
+    const { user } = await register.execute(ada);
+    await expect(getMe.execute(user.id)).resolves.toEqual(user);
+  });
+
+  it('returns 401 when the account no longer exists', async () => {
+    await expect(setup().getMe.execute('gone')).rejects.toMatchObject({ status: 401 });
+  });
+});

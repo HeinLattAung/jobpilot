@@ -8,6 +8,12 @@ import type { Env } from './env.validation';
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
+  if (config.get('NODE_ENV', { infer: true }) === 'production') {
+    // Render puts a proxy in front of the app. Without this, every visitor shares the proxy's IP
+    // and therefore one rate limit.
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  }
+
   app.use(
     helmet({
       // Swagger UI at /docs needs inline scripts/styles; everything else is JSON.
