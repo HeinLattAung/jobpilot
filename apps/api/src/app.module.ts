@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { validateEnv } from './common/config/env.validation';
+import type { Request } from 'express';
+import { validateEnv, type Env } from './common/config/env.validation';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { createValidationPipe } from './common/pipes/validation.pipe';
+import { clientIp } from './common/utils/client-ip';
 import { PrismaModule } from './core/infrastructure/prisma/prisma.module';
 import { AnalysisModule } from './presentation/analysis/analysis.module';
 import { AuthModule } from './presentation/auth/auth.module';
@@ -18,9 +20,16 @@ import { StatsModule } from './presentation/stats/stats.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env'], validate: validateEnv }),
-    ThrottlerModule.forRoot({
-      throttlers: [{ limit: 100, ttl: 60_000 }],
-      errorMessage: 'Too many requests, please try again in a minute',
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => {
+        const isProduction = config.get('NODE_ENV', { infer: true }) === 'production';
+        return {
+          throttlers: [{ limit: 100, ttl: 60_000 }],
+          errorMessage: 'Too many requests, please try again in a minute',
+          getTracker: (request) => clientIp(request as Request, isProduction),
+        };
+      },
     }),
     PrismaModule,
     AuthModule,

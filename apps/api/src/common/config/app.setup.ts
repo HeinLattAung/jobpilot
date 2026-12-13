@@ -9,8 +9,7 @@ export function configureApp(app: NestExpressApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   if (config.get('NODE_ENV', { infer: true }) === 'production') {
-    // Render puts a proxy in front of the app. Without this, every visitor shares the proxy's IP
-    // and therefore one rate limit.
+    // Render puts proxies in front of the app. Rate limits use clientIp() instead of `req.ip`.
     app.set('trust proxy', 1);
   }
 
