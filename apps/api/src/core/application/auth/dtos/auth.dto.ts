@@ -8,9 +8,7 @@ import {
 } from '@jobpilot/shared';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
-
-const Trim = () =>
-  Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value));
+import { CleanText } from '../../../../common/utils/clean-text';
 
 const NormalizeEmail = () =>
   Transform(({ value }: { value: unknown }) =>
@@ -19,7 +17,7 @@ const NormalizeEmail = () =>
 
 export class RegisterDto implements RegisterInput {
   @ApiProperty({ example: 'Ada Lovelace', maxLength: NAME_MAX_LENGTH })
-  @Trim()
+  @CleanText()
   @IsString()
   @IsNotEmpty()
   @MaxLength(NAME_MAX_LENGTH)

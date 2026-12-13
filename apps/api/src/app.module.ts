@@ -10,6 +10,7 @@ import { createValidationPipe } from './common/pipes/validation.pipe';
 import { PrismaModule } from './core/infrastructure/prisma/prisma.module';
 import { AuthModule } from './presentation/auth/auth.module';
 import { HealthController } from './presentation/health/health.controller';
+import { JobsModule } from './presentation/jobs/jobs.module';
 import { ResumeModule } from './presentation/resume/resume.module';
 
 @Module({
@@ -22,6 +23,7 @@ import { ResumeModule } from './presentation/resume/resume.module';
     PrismaModule,
     AuthModule,
     ResumeModule,
+    JobsModule,
   ],
   controllers: [HealthController],
   providers: [

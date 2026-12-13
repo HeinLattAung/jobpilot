@@ -1,14 +1,12 @@
 import type { ResumeView } from '@jobpilot/shared';
+import { cleanText } from '../../../common/utils/clean-text';
 import type { Resume } from '../../domain/entities/resume';
 
-/** Removes control characters (PostgreSQL rejects NUL bytes, which PDFs can contain) and extra blank lines. */
+/** Cleans the text and removes the extra blank lines that PDFs tend to contain. */
 export function cleanResumeText(text: string): string {
-  return text
-    .replace(/\r\n?/g, '\n')
-    .replace(/[^\P{Cc}\n\t]/gu, '')
+  return cleanText(text)
     .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+    .replace(/\n{3,}/g, '\n\n');
 }
 
 export function toResumeView(resume: Resume): ResumeView {
