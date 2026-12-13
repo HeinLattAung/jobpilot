@@ -4,6 +4,9 @@ packages:
 
 onlyBuiltDependencies:
   - '@nestjs/core'
+  - '@prisma/client'
+  - '@prisma/engines'
+  - prisma
   - '@swc/core'
   - '@tailwindcss/oxide'
   - esbuild

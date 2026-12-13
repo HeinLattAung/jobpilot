@@ -1,18 +1,19 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { configureApp } from './common/config/app.setup';
+import type { Env } from './common/config/env.validation';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
-  const origins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000')
-    .split(',')
-    .map((o) => o.trim());
-  app.enableCors({ origin: origins, credentials: true });
+  configureApp(app);
+  app.enableShutdownHooks();
 
-  const port = Number(process.env.PORT ?? 4000);
+  const port = app.get<ConfigService<Env, true>>(ConfigService).get('PORT', { infer: true });
   await app.listen(port);
-  Logger.log(`API listening on http://localhost:${port}`, 'Bootstrap');
+  Logger.log(`API listening on http://localhost:${port} (docs at /docs)`, 'Bootstrap');
 }
 
 void bootstrap();

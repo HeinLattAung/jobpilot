@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobStatus {
+  SAVED
+  APPLIED
+  INTERVIEW
+  OFFER
+  REJECTED
+}
+
+enum AnalysisStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+enum Tone {
+  FORMAL
+  FRIENDLY
+}
+
+enum Length {
+  SHORT
+  MEDIUM
+}
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String
+  name             String
+  refreshTokenHash String?
+  isDemo           Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  resumes          Resume[]
+  jobs             Job[]
+}
+
+model Resume {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName  String?
+  text      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isActive])
+}
+
+model Job {
+  id          String         @id @default(cuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     String
+  title       String
+  url         String?
+  location    String?
+  salary      String?
+  description String
+  status      JobStatus      @default(SAVED)
+  /// Fractional ordering inside a board column.
+  position    Float          @default(0)
+  notes       String?
+  appliedAt   DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  analysis    Analysis?
+  history     StatusChange[]
+
+  @@index([userId, status, position])
+}
+
+model Analysis {
+  id                String         @id @default(cuid())
+  jobId             String         @unique
+  job               Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status            AnalysisStatus @default(PENDING)
+  matchScore        Int?
+  requiredSkills    String[]
+  niceToHave        String[]
+  matchedSkills     String[]
+  missingSkills     String[]
+  tips              String[]
+  coverLetter       String?
+  coverLetterTone   Tone?
+  coverLetterLength Length?
+  model             String?
+  error             String?
+  attempts          Int            @default(0)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+}
+
+model StatusChange {
+  id        String     @id @default(cuid())
+  jobId     String
+  job       Job        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  from      JobStatus?
+  to        JobStatus
+  changedAt DateTime   @default(now())
+
+  @@index([jobId])
+}
