@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { JobStatus, type AnalysisStatus } from '../enums';
+import type { AnalysisView } from './analysis';
 
 export const JOB_LIMITS = {
   name: 200,
@@ -43,6 +44,8 @@ export const createJobSchema = z.object({
   status: z.enum(JobStatus).optional(),
 });
 export type CreateJobInput = z.infer<typeof createJobSchema>;
+/** What a form holds before validation. */
+export type CreateJobFormValues = z.input<typeof createJobSchema>;
 
 /** Status is not here on purpose: it changes through a move, which also records history. */
 export const updateJobSchema = createJobSchema
@@ -91,7 +94,8 @@ export interface StatusChangeView {
   changedAt: string;
 }
 
-export interface JobDetail extends JobCard {
+export interface JobDetail extends Omit<JobCard, 'analysis'> {
+  analysis: AnalysisView | null;
   description: string;
   notes: string | null;
   /** Newest first. */

@@ -1,9 +1,18 @@
-import { Body, Controller, Get, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { ResumeView } from '@jobpilot/shared';
 import { AuthUser, type CurrentUser } from '../../common/decorators/auth-user.decorator';
 import { ResponseMessage } from '../../common/decorators/response-message.decorator';
+import { NotForDemoGuard } from '../../common/guards/not-for-demo.guard';
 import { PdfUploadInterceptor } from '../../common/interceptors/pdf-upload.interceptor';
 import { PasteResumeDto } from '../../core/application/resume/dtos/paste-resume.dto';
 import { GetActiveResumeUseCase } from '../../core/application/resume/use-cases/get-active-resume.use-case';
@@ -23,6 +32,7 @@ export class ResumeController {
   // Parsing a PDF is CPU-heavy, so uploads get a lower limit than the global one.
   @Post('upload')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseGuards(NotForDemoGuard)
   @UseInterceptors(PdfUploadInterceptor)
   @ResponseMessage('Resume uploaded')
   @ApiOperation({ summary: 'Upload a PDF resume (max 2 MB); it becomes the active one' })
@@ -45,6 +55,7 @@ export class ResumeController {
   }
 
   @Post('text')
+  @UseGuards(NotForDemoGuard)
   @ResponseMessage('Resume saved')
   @ApiOperation({ summary: 'Paste resume text; it becomes the active one' })
   paste(@AuthUser() user: CurrentUser, @Body() dto: PasteResumeDto): Promise<ResumeView> {

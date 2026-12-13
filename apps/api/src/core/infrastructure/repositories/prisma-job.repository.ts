@@ -12,10 +12,8 @@ import type { IJobRepository } from '../../domain/repositories/job.repository';
 import type { CardPosition, MovePlan } from '../../domain/services/plan-move';
 import { PrismaService } from '../prisma/prisma.service';
 
-const ANALYSIS = { select: { status: true, matchScore: true } } as const;
-
 const DETAILS = {
-  analysis: ANALYSIS,
+  analysis: true,
   history: {
     select: { from: true, to: true, changedAt: true },
     orderBy: { changedAt: 'desc' },
@@ -39,7 +37,7 @@ export class PrismaJobRepository implements IJobRepository {
     return this.prisma.job.findMany({
       where: { userId, status, ...(text && { OR: [{ company: text }, { title: text }] }) },
       omit: { userId: true, description: true, notes: true },
-      include: { analysis: ANALYSIS },
+      include: { analysis: { select: { status: true, matchScore: true } } },
       orderBy: [{ status: 'asc' }, ...BOARD_ORDER],
     });
   }

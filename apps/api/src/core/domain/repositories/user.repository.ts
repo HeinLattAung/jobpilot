@@ -1,4 +1,4 @@
-import type { NewUser, User } from '../entities/user';
+import type { NewUser, RefreshTokenState, User } from '../entities/user';
 
 export interface IUserRepository {
   findById(id: string): Promise<User | null>;
@@ -6,10 +6,17 @@ export interface IUserRepository {
   findDemo(): Promise<User | null>;
   /** @throws EmailTakenError when the email is already registered. */
   create(user: NewUser): Promise<User>;
+  updateName(userId: string, name: string): Promise<User | null>;
+  delete(userId: string): Promise<void>;
+  /** Starts a session, or ends it with `null`; the previous token stops working too. */
   setRefreshTokenHash(userId: string, hash: string | null): Promise<void>;
   /**
-   * Swaps the hash only if it still equals `currentHash`, so one refresh token
-   * cannot be used twice by simultaneous requests. Returns false if it changed.
+   * Saves the new state only if the hash still equals `currentHash`, so simultaneous requests
+   * cannot overwrite each other. Returns false if it changed.
    */
-  replaceRefreshTokenHash(userId: string, currentHash: string, newHash: string): Promise<boolean>;
+  replaceRefreshToken(
+    userId: string,
+    currentHash: string,
+    next: RefreshTokenState,
+  ): Promise<boolean>;
 }

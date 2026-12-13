@@ -1,16 +1,34 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { AuthSession, UserProfile } from '@jobpilot/shared';
 import { AuthUser, type CurrentUser } from '../../common/decorators/auth-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { ResponseMessage } from '../../common/decorators/response-message.decorator';
-import { LoginDto, RefreshDto, RegisterDto } from '../../core/application/auth/dtos/auth.dto';
+import { NotForDemoGuard } from '../../common/guards/not-for-demo.guard';
+import {
+  LoginDto,
+  RefreshDto,
+  RegisterDto,
+  UpdateProfileDto,
+} from '../../core/application/auth/dtos/auth.dto';
+import { DeleteAccountUseCase } from '../../core/application/auth/use-cases/delete-account.use-case';
 import { DemoLoginUseCase } from '../../core/application/auth/use-cases/demo-login.use-case';
 import { GetMeUseCase } from '../../core/application/auth/use-cases/get-me.use-case';
 import { LoginUseCase } from '../../core/application/auth/use-cases/login.use-case';
 import { LogoutUseCase } from '../../core/application/auth/use-cases/logout.use-case';
 import { RefreshUseCase } from '../../core/application/auth/use-cases/refresh.use-case';
+import { UpdateProfileUseCase } from '../../core/application/auth/use-cases/update-profile.use-case';
 import { RegisterUseCase } from '../../core/application/auth/use-cases/register.use-case';
 
 /** Rate limit: 10 requests per minute per IP on each route. */
@@ -25,6 +43,8 @@ export class AuthController {
     private readonly refreshSession: RefreshUseCase,
     private readonly logoutUser: LogoutUseCase,
     private readonly getMe: GetMeUseCase,
+    private readonly updateProfile: UpdateProfileUseCase,
+    private readonly deleteAccount: DeleteAccountUseCase,
   ) {}
 
   @Public()
@@ -77,5 +97,24 @@ export class AuthController {
   @ApiOperation({ summary: 'Get the logged-in user' })
   me(@AuthUser() user: CurrentUser): Promise<UserProfile> {
     return this.getMe.execute(user.id);
+  }
+
+  @Patch('me')
+  @UseGuards(NotForDemoGuard)
+  @ApiBearerAuth()
+  @ResponseMessage('Profile saved')
+  @ApiOperation({ summary: 'Change your name' })
+  update(@AuthUser() user: CurrentUser, @Body() dto: UpdateProfileDto): Promise<UserProfile> {
+    return this.updateProfile.execute(user.id, dto);
+  }
+
+  @Delete('me')
+  @UseGuards(NotForDemoGuard)
+  @ApiBearerAuth()
+  @ResponseMessage('Account deleted')
+  @ApiOperation({ summary: 'Delete your account and all its data' })
+  async remove(@AuthUser() user: CurrentUser): Promise<null> {
+    await this.deleteAccount.execute(user.id);
+    return null;
   }
 }

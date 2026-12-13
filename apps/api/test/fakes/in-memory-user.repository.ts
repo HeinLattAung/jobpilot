@@ -1,4 +1,4 @@
-import type { NewUser, User } from '../../src/core/domain/entities/user';
+import type { NewUser, RefreshTokenState, User } from '../../src/core/domain/entities/user';
 import { EmailTakenError } from '../../src/core/domain/errors/email-taken.error';
 import type { IUserRepository } from '../../src/core/domain/repositories/user.repository';
 
@@ -17,11 +17,13 @@ export class InMemoryUserRepository implements IUserRepository {
     return this.copy([...this.users.values()].find((u) => u.isDemo));
   }
 
-  async create(user: NewUser & { isDemo?: boolean }): Promise<User> {
+  async create(user: NewUser & { id?: string; isDemo?: boolean }): Promise<User> {
     if (await this.findByEmail(user.email)) throw new EmailTakenError();
     const created: User = {
       id: `user-${this.users.size + 1}`,
       refreshTokenHash: null,
+      previousRefreshTokenHash: null,
+      refreshTokenRotatedAt: null,
       isDemo: false,
       createdAt: new Date(),
       ...user,
@@ -30,15 +32,34 @@ export class InMemoryUserRepository implements IUserRepository {
     return { ...created };
   }
 
-  async setRefreshTokenHash(userId: string, hash: string | null): Promise<void> {
+  async updateName(userId: string, name: string): Promise<User | null> {
     const user = this.users.get(userId);
-    if (user) user.refreshTokenHash = hash;
+    if (user) user.name = name;
+    return this.copy(user);
   }
 
-  async replaceRefreshTokenHash(userId: string, current: string, next: string): Promise<boolean> {
+  async delete(userId: string): Promise<void> {
+    this.users.delete(userId);
+  }
+
+  async setRefreshTokenHash(userId: string, hash: string | null): Promise<void> {
+    const user = this.users.get(userId);
+    if (!user) return;
+    Object.assign(user, {
+      refreshTokenHash: hash,
+      previousRefreshTokenHash: null,
+      refreshTokenRotatedAt: null,
+    });
+  }
+
+  async replaceRefreshToken(
+    userId: string,
+    current: string,
+    next: RefreshTokenState,
+  ): Promise<boolean> {
     const user = this.users.get(userId);
     if (!user || user.refreshTokenHash !== current) return false;
-    user.refreshTokenHash = next;
+    Object.assign(user, next);
     return true;
   }
 

@@ -6,6 +6,9 @@ import type { IHasher } from '../../../domain/ports/hasher.port';
 import type { ITokenService } from '../../../domain/ports/token-service.port';
 import type { IUserRepository } from '../../../domain/repositories/user.repository';
 
+const REUSE_GRACE_MS = 60_000;
+const MAX_ROTATE_ATTEMPTS = 3;
+
 export function toUserProfile(user: User): UserProfile {
   return { id: user.id, email: user.email, name: user.name, isDemo: user.isDemo };
 }
@@ -29,6 +32,7 @@ export class SessionService {
 
   async start(user: User): Promise<AuthSession> {
     const pair = await this.tokens.issue(user.id);
+    if (user.isDemo) return { user: toUserProfile(user), ...pair };
     await this.users.setRefreshTokenHash(
       user.id,
       await this.hasher.hash(digest(pair.refreshToken)),
@@ -39,16 +43,43 @@ export class SessionService {
   /** Returns null when the refresh token is invalid, expired, logged out or already used. */
   async rotate(refreshToken: string): Promise<AuthSession | null> {
     const userId = await this.tokens.verifyRefreshToken(refreshToken);
-    const user = userId ? await this.users.findById(userId) : null;
-    if (!user?.refreshTokenHash) return null;
-    if (!(await this.hasher.compare(digest(refreshToken), user.refreshTokenHash))) return null;
+    if (!userId) return null;
+    for (let attempt = 1; attempt <= MAX_ROTATE_ATTEMPTS; attempt++) {
+      const user = await this.users.findById(userId);
+      // Many visitors share the demo account. One stored hash would log out all but the newest.
+      if (user?.isDemo) return this.start(user);
+      if (!user?.refreshTokenHash) return null;
+      const replaced = await this.replacedToken(user, digest(refreshToken));
+      if (!replaced) return null;
 
-    const pair = await this.tokens.issue(user.id);
-    const replaced = await this.users.replaceRefreshTokenHash(
-      user.id,
-      user.refreshTokenHash,
-      await this.hasher.hash(digest(pair.refreshToken)),
-    );
-    return replaced ? { user: toUserProfile(user), ...pair } : null;
+      const pair = await this.tokens.issue(user.id);
+      const saved = await this.users.replaceRefreshToken(user.id, user.refreshTokenHash, {
+        refreshTokenHash: await this.hasher.hash(digest(pair.refreshToken)),
+        ...replaced,
+      });
+      if (saved) return { user: toUserProfile(user), ...pair };
+      // Another request changed the session in the meantime: look again.
+    }
+    return null;
+  }
+
+  /**
+   * What to remember as the previous token, or null when the token is not accepted.
+   * A page reloaded during a refresh never receives the new token, so the one before it still
+   * works for a minute. Using it does not extend that minute.
+   */
+  private async replacedToken(
+    user: User,
+    token: string,
+  ): Promise<Pick<User, 'previousRefreshTokenHash' | 'refreshTokenRotatedAt'> | null> {
+    if (user.refreshTokenHash && (await this.hasher.compare(token, user.refreshTokenHash))) {
+      return { previousRefreshTokenHash: user.refreshTokenHash, refreshTokenRotatedAt: new Date() };
+    }
+    const { previousRefreshTokenHash, refreshTokenRotatedAt } = user;
+    if (!previousRefreshTokenHash || !refreshTokenRotatedAt) return null;
+    if (Date.now() - refreshTokenRotatedAt.getTime() > REUSE_GRACE_MS) return null;
+    return (await this.hasher.compare(token, previousRefreshTokenHash))
+      ? { previousRefreshTokenHash, refreshTokenRotatedAt }
+      : null;
   }
 }

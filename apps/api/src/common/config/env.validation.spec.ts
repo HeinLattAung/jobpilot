@@ -14,7 +14,7 @@ describe('validateEnv', () => {
     expect(env.PORT).toBe(4000);
     expect(env.WEB_ORIGIN).toBe('http://localhost:3000');
     expect(env.AI_PROVIDER).toBe('gemini');
-    expect(env.GEMINI_MODEL).toBe('gemini-2.5-flash');
+    expect(env.GEMINI_MODEL).toBe('gemini-3.8-flash');
   });
 
   it('coerces PORT from a string', () => {
@@ -49,5 +49,13 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...BASE, JWT_REFRESH_SECRET: BASE.JWT_ACCESS_SECRET })).toThrow(
       /must be different/,
     );
+  });
+
+  it('requires Redis and the AI key in production only', () => {
+    const production = { ...BASE, NODE_ENV: 'production' };
+    expect(() => validateEnv(production)).toThrow(/REDIS_URL[^]*GEMINI_API_KEY/);
+    const complete = { ...production, REDIS_URL: 'rediss://host:6379', GEMINI_API_KEY: 'key' };
+    expect(validateEnv(complete).NODE_ENV).toBe('production');
+    expect(() => validateEnv({ ...BASE, REDIS_URL: 'https://host' })).toThrow('rediss://');
   });
 });

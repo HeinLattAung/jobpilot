@@ -23,6 +23,9 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const updateProfileSchema = registerSchema.pick({ name: true });
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
 /** Public user fields. Never includes password or token hashes. */
 export interface UserProfile {
   id: string;

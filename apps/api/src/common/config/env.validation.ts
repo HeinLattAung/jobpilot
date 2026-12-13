@@ -7,7 +7,8 @@ const jwtSecret = (name: string) =>
 
 /**
  * API environment, validated once at startup so a bad config fails fast with a clear message.
- * Values needed by later milestones (Redis, AI) are optional until those features land.
+ * Locally, Redis and the AI key are optional: without Redis, analyses run inside the API process;
+ * without an AI key, they fail with a clear message. Production needs both.
  */
 export const envSchema = z
   .object({
@@ -18,18 +19,30 @@ export const envSchema = z
       .string({ error: 'DATABASE_URL is required (your Neon Postgres connection string)' })
       .min(1, 'DATABASE_URL is required (your Neon Postgres connection string)')
       .refine((v) => /^postgres(ql)?:\/\//.test(v), 'DATABASE_URL must start with postgresql://'),
-    REDIS_URL: z.string().optional(),
+    REDIS_URL: z
+      .string()
+      .regex(/^rediss?:\/\//, 'REDIS_URL must start with rediss:// (not the https REST URL)')
+      .optional(),
     JWT_ACCESS_SECRET: jwtSecret('JWT_ACCESS_SECRET'),
     JWT_REFRESH_SECRET: jwtSecret('JWT_REFRESH_SECRET'),
     AI_PROVIDER: z.enum(['gemini', 'groq']).default('gemini'),
     GEMINI_API_KEY: z.string().optional(),
-    GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+    GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
     GROQ_API_KEY: z.string().optional(),
-    GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
+    GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
   })
   .refine((env) => env.JWT_ACCESS_SECRET !== env.JWT_REFRESH_SECRET, {
     path: ['JWT_REFRESH_SECRET'],
     message: 'JWT_REFRESH_SECRET must be different from JWT_ACCESS_SECRET',
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    const aiKey = env.AI_PROVIDER === 'groq' ? 'GROQ_API_KEY' : 'GEMINI_API_KEY';
+    for (const key of ['REDIS_URL', aiKey] as const) {
+      if (!env[key]) {
+        ctx.addIssue({ code: 'custom', path: [key], message: `${key} is required in production` });
+      }
+    }
   });
 
 export type Env = z.infer<typeof envSchema>;

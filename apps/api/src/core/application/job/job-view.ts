@@ -1,5 +1,6 @@
 import type { JobCard, JobDetail } from '@jobpilot/shared';
 import type { JobSummary, JobWithHistory } from '../../domain/entities/job';
+import { toAnalysisView } from '../analysis/analysis-view';
 import { AppNotFoundException } from '../../../common/errors/app.exception';
 import { ErrorCode } from '../../../common/errors/error-codes';
 
@@ -26,6 +27,7 @@ export function toJobCard(job: JobSummary): JobCard {
 export function toJobDetail(job: JobWithHistory): JobDetail {
   return {
     ...toJobCard(job),
+    analysis: job.analysis && toAnalysisView(job.analysis),
     description: job.description,
     notes: job.notes,
     history: job.history.map(({ from, to, changedAt }) => ({

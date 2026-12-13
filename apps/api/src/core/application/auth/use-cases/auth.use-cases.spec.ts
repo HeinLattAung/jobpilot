@@ -14,11 +14,13 @@ function setup() {
   const users = new InMemoryUserRepository();
   const hasher = new FakeHasher();
   const sessions = new SessionService(users, new FakeTokenService(), hasher);
+  const content = { resetIfOlderThan: jest.fn().mockResolvedValue(undefined) };
   return {
     users,
+    content,
     register: new RegisterUseCase(users, hasher, sessions),
     login: new LoginUseCase(users, hasher, sessions),
-    demo: new DemoLoginUseCase(users, sessions),
+    demo: new DemoLoginUseCase(users, content, sessions),
     refresh: new RefreshUseCase(sessions),
     logout: new LogoutUseCase(users),
     getMe: new GetMeUseCase(users),
@@ -73,9 +75,11 @@ describe('LoginUseCase', () => {
 
 describe('DemoLoginUseCase', () => {
   it('logs in to the seeded demo user', async () => {
-    const { demo, users } = setup();
+    const { demo, users, content } = setup();
     await users.create({ name: 'Demo', email: 'd@example.com', passwordHash: 'x', isDemo: true });
     await expect(demo.execute()).resolves.toMatchObject({ user: { isDemo: true } });
+    const [before] = content.resetIfOlderThan.mock.calls[0] as [Date];
+    expect((Date.now() - before.getTime()) / 3_600_000).toBeCloseTo(2);
   });
 
   it('returns NOT_FOUND when the demo user is not seeded', async () => {
@@ -86,24 +90,39 @@ describe('DemoLoginUseCase', () => {
 describe('RefreshUseCase', () => {
   const unauthorized = { code: 'UNAUTHORIZED', status: 401 };
 
-  it('rotates the token: the new one works, the used one does not', async () => {
+  it('rotates the token: the new one works, older ones do not', async () => {
     const { register, refresh } = setup();
     const first = await register.execute(ada);
     const second = await refresh.execute(first.refreshToken);
+    const third = await refresh.execute(second.refreshToken);
 
-    expect(second.refreshToken).not.toBe(first.refreshToken);
+    expect(new Set([first, second, third].map((s) => s.refreshToken)).size).toBe(3);
     await expect(refresh.execute(first.refreshToken)).rejects.toMatchObject(unauthorized);
-    await expect(refresh.execute(second.refreshToken)).resolves.toBeDefined();
+    await expect(refresh.execute(third.refreshToken)).resolves.toBeDefined();
   });
 
-  it('lets only one of two simultaneous refreshes win', async () => {
+  it('accepts the previous token for a minute, in case the new one never arrived', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
     const { register, refresh } = setup();
     const { refreshToken } = await register.execute(ada);
-    const results = await Promise.allSettled([
+    await refresh.execute(refreshToken);
+    jest.advanceTimersByTime(40_000);
+    const retried = await refresh.execute(refreshToken);
+    jest.advanceTimersByTime(40_000);
+    // Reusing it did not extend the minute.
+    await expect(refresh.execute(refreshToken)).rejects.toMatchObject(unauthorized);
+    await expect(refresh.execute(retried.refreshToken)).resolves.toBeDefined();
+    jest.useRealTimers();
+  });
+
+  it('answers both of two simultaneous refreshes', async () => {
+    const { register, refresh } = setup();
+    const { refreshToken } = await register.execute(ada);
+    const results = await Promise.all([
       refresh.execute(refreshToken),
       refresh.execute(refreshToken),
     ]);
-    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(results[0].refreshToken).not.toBe(results[1].refreshToken);
   });
 
   it('rejects invalid tokens and tokens of deleted users', async () => {
@@ -119,8 +138,11 @@ describe('LogoutUseCase', () => {
   it('stops the refresh token from working', async () => {
     const { register, logout, refresh } = setup();
     const session = await register.execute(ada);
+    const next = await refresh.execute(session.refreshToken);
     await logout.execute(session.user.id);
+    // The previous token is still inside its minute, but must stop working too.
     await expect(refresh.execute(session.refreshToken)).rejects.toMatchObject({ status: 401 });
+    await expect(refresh.execute(next.refreshToken)).rejects.toMatchObject({ status: 401 });
   });
 });
 

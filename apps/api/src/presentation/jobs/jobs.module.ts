@@ -6,9 +6,12 @@ import { ListJobsUseCase } from '../../core/application/job/use-cases/list-jobs.
 import { MoveJobUseCase } from '../../core/application/job/use-cases/move-job.use-case';
 import { UpdateJobUseCase } from '../../core/application/job/use-cases/update-job.use-case';
 import { PrismaJobRepository } from '../../core/infrastructure/repositories/prisma-job.repository';
+import { AnalysisModule } from '../analysis/analysis.module';
+import { AuthModule } from '../auth/auth.module';
 import { JobsController } from './jobs.controller';
 
 @Module({
+  imports: [AnalysisModule, AuthModule],
   controllers: [JobsController],
   providers: [
     { provide: 'IJobRepository', useClass: PrismaJobRepository },

@@ -3,7 +3,9 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/config/app.setup';
+import { FakeAnalyzer, InMemoryAnalysisRepository } from './fakes/analysis.fakes';
 import { InMemoryJobRepository } from './fakes/in-memory-job.repository';
+import { InMemoryResumeRepository } from './fakes/in-memory-resume.repository';
 import { InMemoryUserRepository } from './fakes/in-memory-user.repository';
 
 const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
@@ -21,11 +23,18 @@ describe('Jobs (e2e)', () => {
     request(app.getHttpServer())[method](path).set('Authorization', `Bearer ${token}`).send(body);
 
   beforeEach(async () => {
+    const jobs = new InMemoryJobRepository();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider('IUserRepository')
       .useValue(new InMemoryUserRepository())
       .overrideProvider('IJobRepository')
-      .useValue(new InMemoryJobRepository())
+      .useValue(jobs)
+      .overrideProvider('IResumeRepository')
+      .useValue(new InMemoryResumeRepository())
+      .overrideProvider('IAnalysisRepository')
+      .useValue(new InMemoryAnalysisRepository(jobs))
+      .overrideProvider('IAiAnalyzer')
+      .useValue(new FakeAnalyzer())
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
     configureApp(app);
@@ -98,6 +107,34 @@ describe('Jobs (e2e)', () => {
       const res = await call(method, url, payload);
       expect([payload, res.status, res.body.code]).toEqual([payload, 400, 'VALIDATION_ERROR']);
     }
+  });
+
+  it('analyzes a new job and writes a cover letter', async () => {
+    await call('post', '/resumes/text', { text: 'React developer. '.repeat(20) }).expect(201);
+    const created = await call('post', '/jobs', job).expect(201);
+    expect(created.body.data.analysis.status).toBe('PENDING');
+    const path = `/jobs/${created.body.data.id}`;
+
+    const analysis = await call('get', `${path}/analysis`).expect(200);
+    expect(analysis.body.data).toMatchObject({ status: 'DONE', matchScore: 82 });
+
+    await call('post', `${path}/cover-letter`, { tone: 'LOUD', length: 'SHORT' }).expect(400);
+    const letter = await call('post', `${path}/cover-letter`, { tone: 'FORMAL', length: 'SHORT' });
+    expect(letter.body.data).toEqual({ coverLetter: 'Letter for Acme' });
+    const detail = await call('get', path).expect(200);
+    expect(detail.body.data.analysis.coverLetter).toBe('Letter for Acme');
+
+    for (let i = 0; i < 5; i++) await call('post', `${path}/analysis`).expect(202);
+    const limited = await call('post', `${path}/analysis`).expect(429);
+    expect(limited.body.code).toBe('RATE_LIMITED');
+  });
+
+  it('asks for a resume before analyzing', async () => {
+    const created = await call('post', '/jobs', job).expect(201);
+    expect(created.body.data.analysis).toBeNull();
+    const path = `/jobs/${created.body.data.id}/analysis`;
+    expect((await call('get', path).expect(404)).body.code).toBe('ANALYSIS_NOT_FOUND');
+    expect((await call('post', path).expect(400)).body.code).toBe('NO_ACTIVE_RESUME');
   });
 
   it('requires login', async () => {

@@ -33,7 +33,7 @@ export function configureApp(app: NestExpressApplication): void {
   const origins = config
     .get('WEB_ORIGIN', { infer: true })
     .split(',')
-    .map((o) => o.trim());
+    .map((o) => o.trim().replace(/\/$/, ''));
   app.enableCors({ origin: origins, credentials: true });
 
   const document = SwaggerModule.createDocument(

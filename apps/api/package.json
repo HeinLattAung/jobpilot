@@ -10,7 +10,7 @@
     "test": "jest",
     "test:e2e": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "echo \"Seed is added in Milestone 11\"",
+    "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:deploy": "prisma migrate deploy",
@@ -30,7 +30,9 @@
     "testEnvironment": "node"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "@jobpilot/shared": "workspace:*",
+    "@nestjs/bullmq": "^11.0.5",
     "@nestjs/common": "^11.2.12",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.2.12",
@@ -41,9 +43,12 @@
     "@nestjs/throttler": "^6.8.0",
     "@prisma/client": "~6.19.3",
     "bcrypt": "^6.0.0",
+    "bullmq": "^5.81.6",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "groq-sdk": "^1.6.0",
     "helmet": "^8.3.1",
+    "ioredis": "^5.11.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pdf-parse": "^2.4.5",
@@ -70,6 +75,7 @@
     "prisma": "~6.19.3",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0"
   }

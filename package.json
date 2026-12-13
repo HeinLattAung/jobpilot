@@ -4,15 +4,16 @@
   "private": true,
   "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "pnpm --filter @jobpilot/shared build && pnpm --parallel --filter web --filter api --filter @jobpilot/shared dev",
     "dev:web": "pnpm --filter web dev",
     "dev:api": "pnpm --filter api dev",
     "build": "pnpm --filter @jobpilot/shared build && pnpm --filter web --filter api build",
-    "lint": "pnpm -r lint",
-    "test": "pnpm -r test",
+    "lint": "pnpm --filter @jobpilot/shared build && pnpm -r lint",
+    "test": "pnpm --filter @jobpilot/shared build && pnpm -r test",
+    "test:e2e": "pnpm --filter @jobpilot/shared build && pnpm --filter api test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:migrate": "pnpm --filter api db:migrate",

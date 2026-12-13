@@ -4,9 +4,11 @@ import { PasteResumeUseCase } from '../../core/application/resume/use-cases/past
 import { UploadResumeUseCase } from '../../core/application/resume/use-cases/upload-resume.use-case';
 import { PdfParseAdapter } from '../../core/infrastructure/pdf/pdf-parse.adapter';
 import { PrismaResumeRepository } from '../../core/infrastructure/repositories/prisma-resume.repository';
+import { AuthModule } from '../auth/auth.module';
 import { ResumeController } from './resume.controller';
 
 @Module({
+  imports: [AuthModule],
   controllers: [ResumeController],
   providers: [
     { provide: 'IResumeRepository', useClass: PrismaResumeRepository },

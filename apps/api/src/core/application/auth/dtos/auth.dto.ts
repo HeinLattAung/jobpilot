@@ -1,10 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 import {
   NAME_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   type LoginInput,
   type RegisterInput,
+  type UpdateProfileInput,
 } from '@jobpilot/shared';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
@@ -34,6 +35,10 @@ export class RegisterDto implements RegisterInput {
   @MaxLength(PASSWORD_MAX_LENGTH)
   password!: string;
 }
+
+export class UpdateProfileDto
+  extends PickType(RegisterDto, ['name'] as const)
+  implements UpdateProfileInput {}
 
 export class LoginDto implements LoginInput {
   @ApiProperty({ example: 'ada@example.com' })

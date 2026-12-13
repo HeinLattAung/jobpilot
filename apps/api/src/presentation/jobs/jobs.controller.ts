@@ -1,8 +1,20 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { JobCard, JobDetail } from '@jobpilot/shared';
 import { AuthUser, type CurrentUser } from '../../common/decorators/auth-user.decorator';
 import { ResponseMessage } from '../../common/decorators/response-message.decorator';
+import { NotForDemoGuard } from '../../common/guards/not-for-demo.guard';
 import {
   CreateJobDto,
   ListJobsDto,
@@ -29,7 +41,9 @@ export class JobsController {
     private readonly deleteJob: DeleteJobUseCase,
   ) {}
 
+  /** Adding a job starts an AI analysis, so it gets a low limit. */
   @Post()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ResponseMessage('Job added')
   @ApiOperation({ summary: 'Add a job at the top of its column' })
   create(@AuthUser() user: CurrentUser, @Body() dto: CreateJobDto): Promise<JobDetail> {
@@ -71,6 +85,7 @@ export class JobsController {
   }
 
   @Delete(':id')
+  @UseGuards(NotForDemoGuard)
   @ResponseMessage('Job deleted')
   @ApiOperation({ summary: 'Delete a job with its analysis and history' })
   async remove(@AuthUser() user: CurrentUser, @Param('id') id: string): Promise<null> {

@@ -1,4 +1,5 @@
 import type { AnalysisStatus, JobStatus } from '@jobpilot/shared';
+import type { Analysis } from './analysis';
 
 export interface Job {
   id: string;
@@ -23,14 +24,12 @@ export interface StatusChange {
   changedAt: Date;
 }
 
-interface WithAnalysisSummary {
-  analysis: { status: AnalysisStatus; matchScore: number | null } | null;
-}
-
 /** What the board needs; the long text fields are left out. */
-export type JobSummary = Omit<Job, 'userId' | 'description' | 'notes'> & WithAnalysisSummary;
+export type JobSummary = Omit<Job, 'userId' | 'description' | 'notes'> & {
+  analysis: { status: AnalysisStatus; matchScore: number | null } | null;
+};
 
-export type JobWithHistory = Job & WithAnalysisSummary & { history: StatusChange[] };
+export type JobWithHistory = Job & { analysis: Analysis | null; history: StatusChange[] };
 
 export type NewJob = Pick<
   Job,

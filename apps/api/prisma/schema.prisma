@@ -33,15 +33,20 @@ enum Length {
 }
 
 model User {
-  id               String   @id @default(cuid())
-  email            String   @unique
-  passwordHash     String
-  name             String
-  refreshTokenHash String?
-  isDemo           Boolean  @default(false)
-  createdAt        DateTime @default(now())
-  resumes          Resume[]
-  jobs             Job[]
+  id                       String    @id @default(cuid())
+  email                    String    @unique
+  passwordHash             String
+  name                     String
+  refreshTokenHash         String?
+  /// The token swapped out last. It keeps working briefly, in case the new one never arrived.
+  previousRefreshTokenHash String?
+  refreshTokenRotatedAt    DateTime?
+  isDemo                   Boolean   @default(false)
+  /// Only for the demo user: when its sample jobs were last restored.
+  demoResetAt              DateTime?
+  createdAt                DateTime  @default(now())
+  resumes                  Resume[]
+  jobs                     Job[]
 }
 
 model Resume {

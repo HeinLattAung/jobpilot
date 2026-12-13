@@ -24,6 +24,8 @@ describe('Auth (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider('IUserRepository')
       .useValue(users)
+      .overrideProvider('IDemoContent')
+      .useValue({ resetIfOlderThan: async () => undefined })
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
     configureApp(app);
@@ -43,11 +45,12 @@ describe('Auth (e2e)', () => {
 
     const refreshed = await post('/auth/refresh', { refreshToken: first.refreshToken }).expect(200);
     const second = refreshed.body.data;
-    // Real bcrypt and JWTs: the used token must stop matching even though both share a prefix.
+    const third = await post('/auth/refresh', { refreshToken: second.refreshToken }).expect(200);
+    // Real bcrypt and JWTs: an old token must stop matching even though all share a prefix.
     await post('/auth/refresh', { refreshToken: first.refreshToken }).expect(401);
 
     await post('/auth/logout').set('Authorization', `Bearer ${second.accessToken}`).expect(200);
-    await post('/auth/refresh', { refreshToken: second.refreshToken }).expect(401);
+    await post('/auth/refresh', { refreshToken: third.body.data.refreshToken }).expect(401);
   });
 
   it('treats emails as case-insensitive', async () => {
@@ -91,6 +94,39 @@ describe('Auth (e2e)', () => {
     await users.create({ name: 'Demo', email: 'd@example.com', passwordHash: 'x', isDemo: true });
     const res = await post('/auth/demo').expect(200);
     expect(res.body.data.user.isDemo).toBe(true);
+  });
+
+  it('lets many visitors use the demo account, but not change it', async () => {
+    await users.create({ name: 'Demo', email: 'd@example.com', passwordHash: 'x', isDemo: true });
+    const first = await post('/auth/demo').expect(200);
+    await post('/auth/demo').expect(200);
+    const { refreshToken, accessToken } = first.body.data;
+    await post('/auth/refresh', { refreshToken }).expect(200);
+
+    const server = request(app.getHttpServer());
+    const bearer = `Bearer ${accessToken}`;
+    await server.delete('/auth/me').set('Authorization', bearer).expect(403);
+    await server.patch('/auth/me').set('Authorization', bearer).send({ name: 'X' }).expect(403);
+    const paste = await server
+      .post('/resumes/text')
+      .set('Authorization', bearer)
+      .send({ text: 'x' });
+    expect(paste.body.code).toBe('FORBIDDEN');
+  });
+
+  it('changes the name and deletes the account', async () => {
+    const { body } = await post('/auth/register', ada).expect(201);
+    const bearer = `Bearer ${body.data.accessToken}`;
+    const server = request(app.getHttpServer());
+    const renamed = await server
+      .patch('/auth/me')
+      .set('Authorization', bearer)
+      .send({ name: ' Ada King ' })
+      .expect(200);
+    expect(renamed.body.data.name).toBe('Ada King');
+    await server.delete('/auth/me').set('Authorization', bearer).expect(200);
+    await server.get('/auth/me').set('Authorization', bearer).expect(401);
+    await post('/auth/login', { email: ada.email, password: ada.password }).expect(401);
   });
 
   it('limits login attempts to 10 per minute', async () => {

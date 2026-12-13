@@ -1,5 +1,9 @@
 import type { CreateJobInput } from '@jobpilot/shared';
 import { InMemoryJobRepository } from '../../../../../test/fakes/in-memory-job.repository';
+import { FakeQueue, InMemoryAnalysisRepository } from '../../../../../test/fakes/analysis.fakes';
+import { InMemoryResumeRepository } from '../../../../../test/fakes/in-memory-resume.repository';
+import { InMemoryUserRepository } from '../../../../../test/fakes/in-memory-user.repository';
+import { RequestAnalysisUseCase } from '../../analysis/use-cases/request-analysis.use-case';
 import { CreateJobUseCase } from './create-job.use-case';
 import { DeleteJobUseCase } from './delete-job.use-case';
 import { GetJobUseCase } from './get-job.use-case';
@@ -12,10 +16,22 @@ const notFound = { code: 'JOB_NOT_FOUND', status: 404 };
 
 function setup() {
   const jobs = new InMemoryJobRepository();
-  const create = new CreateJobUseCase(jobs);
+  const resumes = new InMemoryResumeRepository();
+  const users = new InMemoryUserRepository();
+  const queue = new FakeQueue();
+  const request = new RequestAnalysisUseCase(new InMemoryAnalysisRepository(jobs), resumes, queue);
+  const create = new CreateJobUseCase(jobs, resumes, users, request);
+  const addUser = (id: string, isDemo = false) =>
+    users.create({ id, name: id, email: `${id}@example.com`, passwordHash: 'x', isDemo });
   return {
-    add: (extra: Partial<CreateJobInput> = {}, userId = 'u1') =>
-      create.execute(userId, { ...input, ...extra }),
+    queue,
+    addResume: () => resumes.createActive({ userId: 'u1', fileName: null, text: 'my resume' }),
+    addUser,
+    create,
+    add: async (extra: Partial<CreateJobInput> = {}, userId = 'u1') => {
+      if (!(await users.findById(userId))) await addUser(userId);
+      return create.execute(userId, { ...input, ...extra });
+    },
     list: new ListJobsUseCase(jobs),
     get: new GetJobUseCase(jobs),
     update: new UpdateJobUseCase(jobs),
@@ -30,6 +46,27 @@ describe('CreateJobUseCase', () => {
     expect(job).toMatchObject({ status: 'SAVED', appliedAt: null, url: null, analysis: null });
     expect(job.history).toMatchObject([{ from: null, to: 'SAVED' }]);
     expect(job).not.toHaveProperty('userId');
+  });
+
+  it('queues an analysis only when there is an active resume', async () => {
+    const { add, addResume, queue } = setup();
+    await add();
+    expect(queue.enqueued).toEqual([]);
+    await addResume();
+    expect((await add()).analysis).toMatchObject({ status: 'PENDING' });
+    expect(queue.enqueued).toHaveLength(1);
+  });
+
+  it('asks to log in again when the account was deleted', async () => {
+    await expect(setup().create.execute('gone', input)).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('limits how many jobs fit on the shared demo board', async () => {
+    const { add, addUser } = setup();
+    await addUser('demo', true);
+    for (let i = 0; i < 25; i++) await add({}, 'demo');
+    await expect(add({}, 'demo')).rejects.toMatchObject({ status: 403 });
+    for (let i = 0; i < 26; i++) await add({}, 'u1');
   });
 
   it('sets appliedAt when the job is added as APPLIED', async () => {

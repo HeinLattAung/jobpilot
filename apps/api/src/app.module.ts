@@ -8,10 +8,12 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { createValidationPipe } from './common/pipes/validation.pipe';
 import { PrismaModule } from './core/infrastructure/prisma/prisma.module';
+import { AnalysisModule } from './presentation/analysis/analysis.module';
 import { AuthModule } from './presentation/auth/auth.module';
 import { HealthController } from './presentation/health/health.controller';
 import { JobsModule } from './presentation/jobs/jobs.module';
 import { ResumeModule } from './presentation/resume/resume.module';
+import { StatsModule } from './presentation/stats/stats.module';
 
 @Module({
   imports: [
@@ -24,6 +26,8 @@ import { ResumeModule } from './presentation/resume/resume.module';
     AuthModule,
     ResumeModule,
     JobsModule,
+    AnalysisModule,
+    StatsModule,
   ],
   controllers: [HealthController],
   providers: [
