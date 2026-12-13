@@ -1,4 +1,10 @@
-import type { AnswerFeedback, Length, QuestionKind, Tone } from '@jobpilot/shared';
+import type {
+  AnswerFeedback,
+  Length,
+  QuestionKind,
+  ResumeSuggestion,
+  Tone,
+} from '@jobpilot/shared';
 import type { AnalysisResult } from '../entities/analysis';
 import type { NewQuestion } from '../entities/interview';
 
@@ -12,14 +18,14 @@ export interface CoverLetterInput {
   applicantName: string;
 }
 
-export interface InterviewInput {
+export interface JobInput {
   resumeText: string;
   jobTitle: string;
   company: string;
   jobDescription: string;
 }
 
-export interface AnswerInput extends InterviewInput {
+export interface AnswerInput extends JobInput {
   kind: QuestionKind;
   question: string;
   answer: string;
@@ -32,6 +38,8 @@ export interface IAiAnalyzer {
   readonly modelName: string;
   analyze(resumeText: string, jobDescription: string): Promise<AnalysisResult>;
   coverLetter(input: CoverLetterInput): Promise<string>;
-  interviewQuestions(input: InterviewInput): Promise<NewQuestion[]>;
+  interviewQuestions(input: JobInput): Promise<NewQuestion[]>;
+  /** Only suggestions that quote the resume and add no new facts. */
+  improveResume(input: JobInput): Promise<ResumeSuggestion[]>;
   reviewAnswer(input: AnswerInput): Promise<AnswerFeedback>;
 }

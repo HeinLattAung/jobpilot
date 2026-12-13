@@ -7,6 +7,7 @@ import { FakeAnalyzer, InMemoryAnalysisRepository } from './fakes/analysis.fakes
 import { InMemoryJobRepository } from './fakes/in-memory-job.repository';
 import { InMemoryResumeRepository } from './fakes/in-memory-resume.repository';
 import { InMemoryAiUsageRepository, InMemoryInterviewRepository } from './fakes/interview.fakes';
+import { InMemoryResumeReviewRepository, SUGGESTIONS } from './fakes/resume-review.fakes';
 import { InMemoryUserRepository } from './fakes/in-memory-user.repository';
 
 const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
@@ -36,6 +37,8 @@ describe('Jobs (e2e)', () => {
       .useValue(new InMemoryAnalysisRepository(jobs))
       .overrideProvider('IInterviewRepository')
       .useValue(new InMemoryInterviewRepository(jobs))
+      .overrideProvider('IResumeReviewRepository')
+      .useValue(new InMemoryResumeReviewRepository(jobs))
       .overrideProvider('IAiUsageRepository')
       .useValue(new InMemoryAiUsageRepository())
       .overrideProvider('IAiAnalyzer')
@@ -150,6 +153,15 @@ describe('Jobs (e2e)', () => {
     ]);
     const usage = await call('get', '/ai-usage').expect(200);
     expect(usage.body.data).toEqual({ used: 3, limit: 40 });
+  });
+
+  it('suggests resume changes', async () => {
+    await call('post', '/resumes/text', { text: 'React developer. '.repeat(20) }).expect(201);
+    const created = await call('post', '/jobs', job).expect(201);
+    const path = `/jobs/${created.body.data.id}/resume-review`;
+    expect((await call('get', path).expect(200)).body.data).toBeNull();
+    const { body } = await call('post', path).expect(200);
+    expect(body.data).toMatchObject({ suggestions: SUGGESTIONS, outdated: false });
   });
 
   it('asks for a resume before analyzing', async () => {

@@ -1,21 +1,24 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { AnswerFeedback } from '@jobpilot/shared';
+import type { AnswerFeedback, ResumeSuggestion } from '@jobpilot/shared';
 import type { AnalysisResult } from '../../domain/entities/analysis';
 import type { NewQuestion } from '../../domain/entities/interview';
+import { keepHonest } from '../../domain/entities/resume-review';
 import { AiError } from '../../domain/errors/ai.error';
 import type {
   AnswerInput,
   CoverLetterInput,
   IAiAnalyzer,
-  InterviewInput,
+  JobInput,
 } from '../../domain/ports/ai-analyzer.port';
 import { parseAnalysis } from './analysis.schema';
 import { parseFeedback, parseQuestions } from './interview.schema';
+import { parseSuggestions } from './resume-review.schema';
 import {
   buildAnalysisPrompt,
   buildCoverLetterPrompt,
   buildJsonRepairPrompt,
   buildQuestionsPrompt,
+  buildResumePrompt,
   buildReviewPrompt,
 } from './prompts';
 
@@ -38,8 +41,20 @@ export abstract class LlmAnalyzer implements IAiAnalyzer {
     return this.askJson(buildAnalysisPrompt(resumeText, jobDescription), parseAnalysis);
   }
 
-  interviewQuestions(input: InterviewInput): Promise<NewQuestion[]> {
+  interviewQuestions(input: JobInput): Promise<NewQuestion[]> {
     return this.askJson(buildQuestionsPrompt(input), parseQuestions);
+  }
+
+  improveResume(input: JobInput): Promise<ResumeSuggestion[]> {
+    return this.askJson(buildResumePrompt(input), (text) => {
+      const honest = keepHonest(parseSuggestions(text), input.resumeText);
+      if (honest.length === 0) {
+        throw new Error(
+          'every "original" must be copied word for word from the RESUME, and its "improved" must keep all facts and add no tool, name or number that the same line does not have',
+        );
+      }
+      return honest;
+    });
   }
 
   reviewAnswer(input: AnswerInput): Promise<AnswerFeedback> {

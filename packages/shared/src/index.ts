@@ -7,4 +7,5 @@ export * from './schemas/resume';
 export * from './schemas/job';
 export * from './schemas/analysis';
 export * from './schemas/interview';
+export * from './schemas/resume-review';
 export * from './stats';

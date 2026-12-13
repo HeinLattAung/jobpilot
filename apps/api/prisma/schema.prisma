@@ -69,25 +69,26 @@ model Resume {
 }
 
 model Job {
-  id          String              @id @default(cuid())
-  userId      String
-  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  company     String
-  title       String
-  url         String?
-  location    String?
-  salary      String?
-  description String
-  status      JobStatus           @default(SAVED)
+  id           String              @id @default(cuid())
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company      String
+  title        String
+  url          String?
+  location     String?
+  salary       String?
+  description  String
+  status       JobStatus           @default(SAVED)
   /// Fractional ordering inside a board column.
-  position    Float               @default(0)
-  notes       String?
-  appliedAt   DateTime?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-  analysis    Analysis?
-  history     StatusChange[]
-  questions   InterviewQuestion[]
+  position     Float               @default(0)
+  notes        String?
+  appliedAt    DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  analysis     Analysis?
+  history      StatusChange[]
+  questions    InterviewQuestion[]
+  resumeReview ResumeReview?
 
   @@index([userId, status, position])
 }
@@ -161,4 +162,16 @@ model AiUsage {
   count  Int      @default(0)
 
   @@id([userId, day])
+}
+
+/// Suggested changes to the resume for one job. Writing new ones replaces the row's content.
+model ResumeReview {
+  id          String   @id @default(cuid())
+  jobId       String   @unique
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  /// The resume the suggestions quote from.
+  resumeId    String
+  /// ResumeSuggestion[]
+  suggestions Json
+  createdAt   DateTime @default(now())
 }

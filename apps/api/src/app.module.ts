@@ -16,6 +16,7 @@ import { HealthController } from './presentation/health/health.controller';
 import { InterviewModule } from './presentation/interview/interview.module';
 import { JobsModule } from './presentation/jobs/jobs.module';
 import { ResumeModule } from './presentation/resume/resume.module';
+import { ResumeReviewModule } from './presentation/resume-review/resume-review.module';
 import { StatsModule } from './presentation/stats/stats.module';
 
 @Module({
@@ -38,6 +39,7 @@ import { StatsModule } from './presentation/stats/stats.module';
     JobsModule,
     AnalysisModule,
     InterviewModule,
+    ResumeReviewModule,
     StatsModule,
   ],
   controllers: [HealthController],

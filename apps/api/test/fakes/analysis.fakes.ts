@@ -1,4 +1,4 @@
-import type { AnswerFeedback, CoverLetterOptions } from '@jobpilot/shared';
+import type { AnswerFeedback, CoverLetterOptions, ResumeSuggestion } from '@jobpilot/shared';
 import type { Analysis, AnalysisResult } from '../../src/core/domain/entities/analysis';
 import type { NewQuestion } from '../../src/core/domain/entities/interview';
 import type {
@@ -12,6 +12,7 @@ import type {
   JobForAnalysis,
 } from '../../src/core/domain/repositories/analysis.repository';
 import { FEEDBACK, QUESTIONS } from './interview.fakes';
+import { SUGGESTIONS } from './resume-review.fakes';
 import type { InMemoryJobRepository } from './in-memory-job.repository';
 
 export const ANALYSIS_RESULT: AnalysisResult = {
@@ -49,6 +50,12 @@ export class FakeAnalyzer implements IAiAnalyzer {
     const error = this.errors.shift();
     if (error) throw error;
     return QUESTIONS;
+  }
+
+  async improveResume(): Promise<ResumeSuggestion[]> {
+    const error = this.errors.shift();
+    if (error) throw error;
+    return SUGGESTIONS;
   }
 
   async reviewAnswer(input: AnswerInput): Promise<AnswerFeedback> {

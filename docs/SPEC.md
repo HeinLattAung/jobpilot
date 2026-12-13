@@ -74,6 +74,12 @@
 - Analyses, cover letters, interview questions and answer feedback each count as one. Failed requests do not count.
 - At the limit, jobs can still be added; they are saved without an analysis.
 
+### US-13 Resume improver (v2)
+- On the job page "Resume" tab: the AI picks the lines of the active resume where better wording helps most, and shows before, after and why.
+- The API drops a suggestion that does not quote the resume, or that has a name or number the resume does not have. [Placeholders] mark facts only the user knows.
+- The user ticks the lines that are true and copies the whole resume with those lines replaced, or copies single lines. The saved resume is never changed.
+- Suggestions are saved per job and marked as outdated after a new resume is saved.
+
 ## 3. Tech Stack
 
 | Layer | Choice |
@@ -331,7 +337,7 @@ model StatusChange {
 
 ---
 
-**v2 tables:** `InterviewQuestion` (job, position, kind, text), `InterviewAnswer` (question, text, score, strength, improve, example) and `AiUsage` (user, day, count). See `schema.prisma`.
+**v2 tables:** `InterviewQuestion` (job, position, kind, text), `InterviewAnswer` (question, text, score, strength, improve, example) `AiUsage` (user, day, count) and `ResumeReview` (job, resume, suggestions). See `schema.prisma`.
 
 ## 7. API
 
@@ -370,6 +376,8 @@ Base URL from env. JWT access token in `Authorization: Bearer`. All success resp
 | GET | /jobs/:id/interview | | questions with all answers, newest first |
 | POST | /jobs/:id/interview | | writes new questions, replaces the old ones; throttled 5/min |
 | POST | /jobs/:id/interview/:questionId/answers | `{ answer }` | returns the updated question; throttled 10/min |
+| GET | /jobs/:id/resume-review | | suggestions, or `null` before the first time |
+| POST | /jobs/:id/resume-review | | writes new suggestions, replaces the old ones; throttled 5/min |
 | GET | /ai-usage | | `{ used, limit }` for today; over the limit, AI endpoints return 429 `AI_LIMIT_REACHED` |
 
 **Throttling:** global 100 req/min per IP; `/auth/*` 10/min; `/cover-letter` and `POST /analysis` 5/min.
@@ -507,7 +515,7 @@ Bangkok · ฿45k · link ↗
 │      82%      │  Missing ⚠️  Go  Kubernetes
 │  match score  │  Tips: 1) … 2) … 3) …           [Re-analyze]
 └───────────────┘
-[ Description | Cover letter | Interview | Notes | History ]
+[ Description | Resume | Cover letter | Interview | Notes | History ]
 ```
 
 **Dashboard:** 4 stat cards row → weekly bar chart (8 weeks) → "Top missing skills — learn next" list with counts.

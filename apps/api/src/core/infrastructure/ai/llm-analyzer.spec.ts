@@ -94,4 +94,21 @@ describe('LlmAnalyzer', () => {
     expect(ai.prompts[0]).toContain('Never invent');
     expect(ai.prompts[0]).not.toContain('my answer >>>');
   });
+
+  it('asks again when no resume suggestion is honest, and drops the dishonest ones', async () => {
+    const original = 'Built a shop with React.';
+    const suggest = (...texts: string[]) =>
+      JSON.stringify({
+        suggestions: texts.map((improved) => ({ original, improved, reason: 'r' })),
+      });
+    const ai = new ScriptedAnalyzer([
+      suggest('Built a shop with React and Kafka.'),
+      suggest('Built a shop with AWS.', 'Used React to build a shop.'),
+    ]);
+    const input = { resumeText: original, jobTitle: 'Dev', company: 'Acme', jobDescription: 'j' };
+    await expect(ai.improveResume(input)).resolves.toEqual([
+      { original, improved: 'Used React to build a shop.', reason: 'r' },
+    ]);
+    expect(ai.prompts[1]).toContain('word for word');
+  });
 });

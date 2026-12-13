@@ -1,3 +1,4 @@
+import type { ResumeSuggestion } from '@jobpilot/shared';
 import type { JobStatus, Length, Prisma, Tone } from '@prisma/client';
 
 const RESUME = `Demo User
@@ -50,6 +51,7 @@ interface SeedJob {
   missing: string[];
   tips: [string, string, string];
   letter?: { tone: Tone; length: Length; text: string };
+  resumeSuggestions?: ResumeSuggestion[];
   questions?: Omit<Prisma.InterviewQuestionCreateWithoutJobInput, 'position'>[];
 }
 
@@ -105,6 +107,28 @@ Could we find time for a short call? I would be happy to walk you through the bo
 Kind regards,
 Demo User`,
     },
+    resumeSuggestions: [
+      {
+        original: 'Designed REST APIs in NestJS with PostgreSQL and Prisma for a booking platform.',
+        improved:
+          'Designed the REST APIs of a booking platform in NestJS, with PostgreSQL and Prisma, used by [number of customers or bookings].',
+        reason:
+          'They build scheduling software, so the booking platform should be the first thing they read.',
+      },
+      {
+        original:
+          'Wrote unit and end-to-end tests with Jest and Playwright, run in GitHub Actions.',
+        improved:
+          'Tested features with unit and end-to-end tests in Jest and Playwright, run automatically in GitHub Actions.',
+        reason: 'The job asks for automated testing.',
+      },
+      {
+        original: 'Build customer dashboards with React, Next.js, TypeScript and Tailwind CSS.',
+        improved:
+          'Build customer dashboards in TypeScript with React, Next.js and Tailwind CSS for [who uses them].',
+        reason: 'React and TypeScript are the first requirements of this job.',
+      },
+    ],
     questions: [
       {
         kind: 'EXPERIENCE',
@@ -418,7 +442,7 @@ Nice to have
   },
 ];
 
-function toJob(job: SeedJob, position: number): Prisma.JobCreateWithoutUserInput {
+function toJob(job: SeedJob, resumeId: string, position: number): Prisma.JobCreateWithoutUserInput {
   const current = job.steps.at(-1);
   const applied = job.steps.find(([status]) => status === 'APPLIED');
   if (!current || !job.steps[0]) throw new Error(`${job.company} needs at least one step`);
@@ -439,6 +463,12 @@ function toJob(job: SeedJob, position: number): Prisma.JobCreateWithoutUserInput
         to,
         changedAt: daysAgo(days),
       })),
+    },
+    resumeReview: job.resumeSuggestions && {
+      create: {
+        resumeId,
+        suggestions: job.resumeSuggestions.map((suggestion) => ({ ...suggestion })),
+      },
     },
     questions: {
       create: job.questions?.map((question, position) => ({ ...question, position })),
@@ -471,11 +501,13 @@ export async function writeDemoContent(
 ): Promise<void> {
   await tx.job.deleteMany({ where: { userId } });
   await tx.resume.deleteMany({ where: { userId } });
+  const resume = await tx.resume.create({
+    data: { userId, fileName: 'demo-resume.pdf', text: RESUME },
+  });
   await tx.user.update({
     where: { id: userId },
     data: {
-      resumes: { create: { fileName: 'demo-resume.pdf', text: RESUME } },
-      jobs: { create: JOBS.map(toJob) },
+      jobs: { create: JOBS.map((job, position) => toJob(job, resume.id, position)) },
     },
   });
 }

@@ -42,8 +42,8 @@ function AiRequests() {
       <h2 className="font-semibold">AI requests</h2>
       <AiUsageNote />
       <p className="text-muted-foreground text-sm">
-        Match scores, cover letters, interview questions and feedback each use one. The limit is
-        renewed at midnight UTC.
+        Match scores, resume suggestions, cover letters, interview questions and feedback each use
+        one. The limit is renewed at midnight UTC.
       </p>
     </section>
   );
