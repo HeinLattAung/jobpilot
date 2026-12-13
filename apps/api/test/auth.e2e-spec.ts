@@ -1,5 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -10,7 +10,7 @@ const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
 
 /** Uses the real HTTP stack, bcrypt and JWTs; only the database is replaced. */
 describe('Auth (e2e)', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let users: InMemoryUserRepository;
 
   const post = (path: string, body: object = {}) =>
@@ -25,7 +25,7 @@ describe('Auth (e2e)', () => {
       .overrideProvider('IUserRepository')
       .useValue(users)
       .compile();
-    app = moduleRef.createNestApplication({ logger: false });
+    app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
     configureApp(app);
     await app.init();
   });

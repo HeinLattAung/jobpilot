@@ -1,18 +1,21 @@
-import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import type { Env } from './env.validation';
 
 /** HTTP-level setup shared by main.ts and the e2e tests. */
-export function configureApp(app: INestApplication): void {
+export function configureApp(app: NestExpressApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   if (config.get('NODE_ENV', { infer: true }) === 'production') {
     // Render puts a proxy in front of the app. Without this, every visitor shares the proxy's IP
     // and therefore one rate limit.
-    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+    app.set('trust proxy', 1);
   }
+
+  // Room for a maximum-length pasted resume in a 3-byte script such as Thai or Burmese.
+  app.useBodyParser('json', { limit: '300kb' });
 
   app.use(
     helmet({

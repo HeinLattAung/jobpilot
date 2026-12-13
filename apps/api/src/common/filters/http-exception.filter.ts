@@ -17,7 +17,7 @@ const DEFAULT_CODES: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.FORBIDDEN]: ErrorCode.FORBIDDEN,
   [HttpStatus.NOT_FOUND]: ErrorCode.NOT_FOUND,
   [HttpStatus.CONFLICT]: ErrorCode.CONFLICT,
-  [HttpStatus.PAYLOAD_TOO_LARGE]: ErrorCode.INVALID_FILE,
+  [HttpStatus.PAYLOAD_TOO_LARGE]: ErrorCode.VALIDATION_ERROR,
   [HttpStatus.TOO_MANY_REQUESTS]: ErrorCode.RATE_LIMITED,
 };
 
@@ -55,11 +55,26 @@ export class HttpExceptionFilter implements ExceptionFilter {
         },
       };
     }
+    if (isBodyTooLarge(exception)) {
+      return {
+        status: HttpStatus.PAYLOAD_TOO_LARGE,
+        body: {
+          success: false,
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'The request is too large',
+        },
+      };
+    }
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       body: { success: false, code: ErrorCode.INTERNAL_ERROR, message: 'Something went wrong' },
     };
   }
+}
+
+/** Express's body parser throws its own error type, not a Nest HttpException. */
+function isBodyTooLarge(exception: unknown): boolean {
+  return exception instanceof Error && 'type' in exception && exception.type === 'entity.too.large';
 }
 
 function extractMessage(exception: HttpException): string {
