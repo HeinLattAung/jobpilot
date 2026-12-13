@@ -59,7 +59,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
         onOpenChange={setOpen}
         label="Search jobs and pages"
         filter={matches}
-        overlayClassName="fixed inset-0 z-50 bg-[#0d2138]/50 data-[state=open]:animate-in data-[state=open]:fade-in-0"
+        overlayClassName="fixed inset-0 z-50 bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0"
         contentClassName="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[12vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border shadow-2xl duration-150"
       >
         <div className="flex items-center gap-3 border-b px-5">

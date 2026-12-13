@@ -38,7 +38,7 @@ export function SettingsPage() {
 
 function AiRequests() {
   return (
-    <section className="bg-card grid gap-2 rounded-2xl border p-4 md:p-6">
+    <section className="bg-card grid gap-2 rounded-2xl border dark:border-transparent p-4 md:p-6">
       <h2 className="font-semibold">AI requests</h2>
       <AiUsageNote />
       <p className="text-muted-foreground text-sm">
@@ -68,7 +68,7 @@ function ProfileForm({ user }: { user: UserProfile }) {
     <form
       onSubmit={handleSubmit((input) => save.mutate(input))}
       noValidate
-      className="bg-card grid gap-4 rounded-2xl border p-4 md:p-6"
+      className="bg-card grid gap-4 rounded-2xl border dark:border-transparent p-4 md:p-6"
     >
       <h2 className="font-semibold">Profile</h2>
       <FormField
@@ -98,7 +98,7 @@ function DeleteAccount() {
     onError: (error) => toast.error(errorMessage(error)),
   });
   return (
-    <section className="bg-card grid gap-4 rounded-2xl border p-4 md:p-6">
+    <section className="bg-card grid gap-4 rounded-2xl border dark:border-transparent p-4 md:p-6">
       <h2 className="font-semibold">Delete account</h2>
       <p className="text-muted-foreground text-sm">
         Deletes your account, resumes, jobs, cover letters and interview practice for good.

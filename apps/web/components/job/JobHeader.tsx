@@ -43,9 +43,9 @@ export function JobHeader({ job }: { job: JobDetail }) {
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-4">
-          <CompanyMark company={job.company} className="size-12 rounded-xl text-xl" />
+          <CompanyMark company={job.company} className="mt-1 size-12 rounded-xl text-xl" />
           <div className="min-w-0">
-            <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight break-words">
+            <h1 className="text-3xl leading-tight font-normal tracking-[-0.02em] md:text-[2.75rem] break-words">
               {job.title}
             </h1>
             <p className="text-muted-foreground break-words">{job.company}</p>

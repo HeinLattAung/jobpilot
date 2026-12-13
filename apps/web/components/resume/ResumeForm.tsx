@@ -47,7 +47,7 @@ export function ResumeForm({ hasResume }: { hasResume: boolean }) {
     <Tabs
       defaultValue="upload"
       onValueChange={() => setError(undefined)}
-      className="bg-card gap-4 rounded-2xl border p-4 md:p-6"
+      className="bg-card gap-4 rounded-2xl border dark:border-transparent p-4 md:p-6"
     >
       <TabsList>
         <TabsTrigger value="upload">Upload PDF</TabsTrigger>

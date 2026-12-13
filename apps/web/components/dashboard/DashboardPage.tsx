@@ -5,6 +5,7 @@ import type { Stats } from '@jobpilot/shared';
 import { ChartColumn } from 'lucide-react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
+import { Glass } from '@/components/common/Glass';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Panel } from '@/components/common/Panel';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,14 @@ export function DashboardPage() {
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6">
-      <PageHeader title="Dashboard" />
+      <div className="relative isolate dark:md:pt-10 dark:md:pb-8">
+        <Glass
+          shape="wave"
+          className="absolute -top-8 right-0 -z-10 hidden h-44 w-3/5 [mask-image:linear-gradient(to_right,transparent,#000_45%,#000_75%,transparent)] object-cover dark:md:block"
+          priority
+        />
+        <PageHeader title="Dashboard" />
+      </div>
       {content()}
     </div>
   );
@@ -75,7 +83,7 @@ function Dashboard({ stats }: { stats: Stats }) {
         </Panel>
       </div>
       {/* The gaps show the border colour, which draws the lines between the numbers. */}
-      <dl className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-2xl border lg:grid-cols-4">
+      <dl className="bg-border dark:bg-background grid grid-cols-2 gap-px overflow-hidden rounded-2xl border lg:grid-cols-4 dark:border-transparent">
         <StatCard label="Total jobs" value={stats.totalJobs} hint="On your board" />
         <StatCard label="Applied this week" value={stats.appliedThisWeek} hint="Since Monday" />
         <StatCard label="Interviews" value={stats.interviews} hint="In progress now" />

@@ -14,7 +14,7 @@ import {
 import { logout } from '@/hooks/useSession';
 import { useAuth } from '@/lib/auth-store';
 
-/** On the navy frame: the full name in the sidebar, only the initial on a phone. */
+/** On the black frame: the full name in the sidebar, only the initial on a phone. */
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { user } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();

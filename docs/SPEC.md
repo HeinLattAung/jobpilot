@@ -463,22 +463,25 @@ export class GeminiAnalyzerAdapter implements IAiAnalyzer {
 **Design tokens (Tailwind CSS variables, shadcn theme):**
 | Token | Light | Dark |
 |---|---|---|
-| background | #F4F7FA | #0A1625 |
-| card | #FFFFFF | #112135 |
-| border | #DAE3EC | #20354F |
-| primary | #1B57D6 | #7FB0FF |
-| success | #15803D | #4ADE80 |
-| warning | #D98207 | #FBBF24 |
-| danger | #C92A2A | #F87171 |
-| text | #0F2136 | #E4ECF5 |
-| muted text | #54677B | #98ACC1 |
-| frame (sidebar, landing hero) | #0D2138 | #0C1B2E |
+| background | #F5F4F9 | #000000 |
+| card | #FFFFFF | #14131B |
+| border | #E0DDEA | #2A2834 |
+| primary | #5215EB | #A897FF |
+| brand (behind white text) | #5A1CFF | #5A1CFF |
+| success | #12804C | #5FE3A6 |
+| warning | #C97A06 | #FFB55C |
+| danger | #C5283D | #FF7D8A |
+| text | #14111F | #F6F5FB |
+| muted text | #5F5B70 | #A5A2B5 |
+| frame (sidebar, visitor pages) | #000000 | #000000 |
 
-Font: Instrument Sans. Radius: 16px panels, 12px cards, 8px inputs/buttons. Spacing on an 8px grid. Shadows: subtle (`shadow-sm`), stronger on drag.
+Font: Host Grotesk. Radius: 16px panels, 12px cards, 8px inputs/buttons. Spacing on an 8px grid. Shadows: subtle (`shadow-sm`), stronger on drag.
 
 **Score colors:** ≥ 75 success, 50–74 warning, < 50 danger. Same mapping for badge and ring.
 
-**Version 2 look (replaces the sketches below where they differ):** a navy sidebar holds search (⌘K, jobs and pages), navigation and the account menu; phones get a top bar and the bottom tab bar. The match score is a cockpit-style gauge. A job's status is a route (Saved → Applied → Interview → Offer) that you click to move it, with a separate "Mark as rejected". The board filters by text, strong matches and follow-ups. The dashboard starts with "What to do next".
+**Version 2 look (replaces the sketches below where they differ):** a black sidebar holds search (⌘K, jobs and pages), navigation and the account menu; phones get a top bar and the bottom tab bar. The match score is a cockpit-style gauge. A job's status is a route (Saved → Applied → Interview → Offer) that you click to move it, with a separate "Mark as rejected". The board filters by text, strong matches and follow-ups. The dashboard starts with "What to do next".
+
+**Version 3 look:** black pages, violet buttons, large light headlines and dark glass shapes. Dark is the default; light mode stays in the account menu. The landing, login and register pages are always dark. The shapes (flight loop, drops, paper plane, wave) are our own 3D renders in `apps/web/public/glass`, shown with `components/common/Glass.tsx`. Motion stops when the visitor asks for reduced motion.
 
 **Layout:**
 ```

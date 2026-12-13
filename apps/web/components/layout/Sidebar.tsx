@@ -13,7 +13,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const openPalette = useOpenPalette();
   return (
-    <aside className="bg-frame text-frame-foreground sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 p-4 md:flex">
+    <aside className="bg-frame text-frame-foreground sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-white/10 p-4 md:flex">
       <div className="px-2 pt-1">
         <Logo href="/board" />
       </div>

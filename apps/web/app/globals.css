@@ -9,6 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-sans);
+  --color-brand: var(--brand);
   --color-frame: var(--frame);
   --color-frame-raised: var(--frame-raised);
   --color-frame-foreground: var(--frame-foreground);
@@ -44,59 +45,59 @@
 
 :root {
   --radius: 0.5rem;
-  --background: #f4f7fa;
-  --foreground: #0f2136;
+  /* Violet behind white text. `primary` is the same colour for text, icons and lines. */
+  --brand: #5a1cff;
+  --background: #f5f4f9;
+  --foreground: #14111f;
   --card: #ffffff;
-  --card-foreground: #0f2136;
+  --card-foreground: #14111f;
   --popover: #ffffff;
-  --popover-foreground: #0f2136;
-  --primary: #1b57d6;
+  --popover-foreground: #14111f;
+  --primary: #5215eb;
   --primary-foreground: #ffffff;
-  --secondary: #e8eef4;
-  --secondary-foreground: #0f2136;
-  --muted: #e8eef4;
-  --muted-foreground: #54677b;
-  --accent: #e5eefd;
-  --accent-foreground: #0f2136;
-  --destructive: #c92a2a;
-  --success: #15803d;
-  --warning: #d98207;
-  --border: #dae3ec;
-  --input: #c9d5e1;
-  --ring: #1b57d6;
-  --chart-1: #1b57d6;
-  /* The navy frame: sidebar, landing hero and login panel. */
-  --frame: #0d2138;
-  --frame-raised: #193450;
-  --frame-foreground: #f2f7fc;
-  --frame-muted: #a3b8ce;
-  --frame-accent: #8fbeff;
+  --secondary: #eae8f2;
+  --secondary-foreground: #14111f;
+  --muted: #eae8f2;
+  --muted-foreground: #5f5b70;
+  --accent: #ebe5ff;
+  --accent-foreground: #14111f;
+  --destructive: #c5283d;
+  --success: #12804c;
+  --warning: #c97a06;
+  --border: #e0ddea;
+  --input: #cbc6da;
+  --ring: #5215eb;
+  --chart-1: #5a1cff;
+  /* The black frame: the sidebar, and the pages for visitors. */
+  --frame: #000000;
+  --frame-raised: #1b1a23;
+  --frame-foreground: #f6f5fb;
+  --frame-muted: #a5a2b5;
+  --frame-accent: #a897ff;
 }
 
 .dark {
-  --background: #0a1625;
-  --foreground: #e4ecf5;
-  --card: #112135;
-  --card-foreground: #e4ecf5;
-  --popover: #152841;
-  --popover-foreground: #e4ecf5;
-  --primary: #7fb0ff;
-  --primary-foreground: #0a1625;
-  --secondary: #1b2f47;
-  --secondary-foreground: #e4ecf5;
-  --muted: #1b2f47;
-  --muted-foreground: #98acc1;
-  --accent: #17304f;
-  --accent-foreground: #e4ecf5;
-  --destructive: #f87171;
-  --success: #4ade80;
-  --warning: #fbbf24;
-  --border: #20354f;
-  --input: #2c4562;
-  --ring: #7fb0ff;
-  --chart-1: #7fb0ff;
-  --frame: #0c1b2e;
-  --frame-raised: #182f4a;
+  --background: #000000;
+  --foreground: #f6f5fb;
+  --card: #14131b;
+  --card-foreground: #f6f5fb;
+  --popover: #1b1a23;
+  --popover-foreground: #f6f5fb;
+  --primary: #a897ff;
+  --primary-foreground: #0c0719;
+  --secondary: #23212d;
+  --secondary-foreground: #f6f5fb;
+  --muted: #23212d;
+  --muted-foreground: #a5a2b5;
+  --accent: #211a3d;
+  --accent-foreground: #f6f5fb;
+  --destructive: #ff7d8a;
+  --success: #5fe3a6;
+  --warning: #ffb55c;
+  --border: #2a2834;
+  --input: #3b3848;
+  --ring: #a897ff;
+  --chart-1: #7c5cff;
 }
 
 @layer base {
@@ -119,6 +120,69 @@
 }
 .animate-draw {
   animation: draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+/* A hairline that is lit at the top left and fades out, like the edge of dark glass. */
+@utility edge-lit {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--foreground) 38%, transparent),
+      transparent 38%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+/* Chrome paints saved logins pale blue; the open fields stay black. */
+.auth-field:autofill {
+  -webkit-text-fill-color: var(--foreground);
+  transition: background-color 99999s;
+}
+
+/* Moves by exactly one of its two equal halves, so the loop has no seam. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@utility animate-marquee {
+  animation: marquee 60s linear infinite;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-14px) rotate(4deg);
+  }
+}
+@utility animate-float {
+  animation: float 9s ease-in-out infinite;
+}
+
+/* The accordion on the landing page opens smoothly where the browser can do it. */
+@supports (interpolate-size: allow-keywords) {
+  details.smooth {
+    interpolate-size: allow-keywords;
+    &::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height 0.3s ease,
+        content-visibility 0.3s allow-discrete;
+    }
+    &[open]::details-content {
+      height: auto;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

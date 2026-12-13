@@ -11,8 +11,13 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn('bg-card min-w-0 rounded-2xl border p-4 md:p-6', className)}>
-      <h2 className="mb-4 text-lg font-semibold tracking-tight">{title}</h2>
+    <section
+      className={cn(
+        'bg-card min-w-0 rounded-2xl border dark:border-transparent p-4 md:p-6',
+        className,
+      )}
+    >
+      <h2 className="mb-5 text-xl font-normal tracking-[-0.01em]">{title}</h2>
       {children}
     </section>
   );

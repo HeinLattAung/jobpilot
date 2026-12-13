@@ -3,14 +3,18 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 /** A password field with a button that shows or hides what was typed. */
-export function PasswordInput(props: Omit<React.ComponentProps<typeof Input>, 'type'>) {
+export function PasswordInput({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Input>, 'type'>) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
     <div className="relative">
-      <Input {...props} type={visible ? 'text' : 'password'} className="pr-10" />
+      <Input {...props} type={visible ? 'text' : 'password'} className={cn(className, 'pr-10')} />
       <button
         // Not a submit button, or it would send the form.
         type="button"

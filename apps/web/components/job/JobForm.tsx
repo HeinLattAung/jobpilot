@@ -54,7 +54,7 @@ export function JobForm({ job, pending, onSubmit, onCancel }: JobFormProps) {
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="bg-card grid gap-6 rounded-2xl border p-4 md:p-6"
+      className="bg-card grid gap-6 rounded-2xl border dark:border-transparent p-4 md:p-6"
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField id="company" label="Company" required error={errors.company?.message}>

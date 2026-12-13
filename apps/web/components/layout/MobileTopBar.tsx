@@ -9,7 +9,7 @@ import { useOpenPalette } from './CommandPalette';
 export function MobileTopBar() {
   const openPalette = useOpenPalette();
   return (
-    <header className="bg-frame text-frame-foreground sticky top-0 z-30 flex items-center gap-1 py-1.5 pr-2 pl-4 md:hidden">
+    <header className="bg-frame text-frame-foreground sticky top-0 z-30 flex items-center gap-1 border-b border-white/10 py-1.5 pr-2 pl-4 md:hidden">
       <Logo href="/board" />
       <button
         type="button"

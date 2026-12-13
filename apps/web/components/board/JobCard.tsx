@@ -12,17 +12,17 @@ export function JobCard({ job, dragging = false }: { job: Job; dragging?: boolea
   return (
     <article
       className={cn(
-        'bg-card grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-xl border p-3 text-sm transition-[border-color,box-shadow]',
+        'bg-card grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-xl border p-3 dark:border-transparent text-sm transition-[border-color,box-shadow]',
         dragging
           ? 'rotate-1 cursor-grabbing shadow-2xl'
-          : 'hover:border-primary/50 hover:shadow-md',
+          : 'hover:border-primary/60 dark:hover:border-primary/60',
       )}
     >
       <div className="flex items-center gap-2">
         <CompanyMark company={job.company} />
         <p className="text-muted-foreground min-w-0 flex-1 truncate">{job.company}</p>
       </div>
-      <h3 className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold break-words">
+      <h3 className="line-clamp-2 text-[0.9375rem] leading-snug font-medium break-words">
         {job.title}
       </h3>
       <div className="text-muted-foreground flex items-center gap-2 text-xs">

@@ -47,7 +47,7 @@ export function SuggestionItem({
             type="checkbox"
             checked={selected}
             onChange={(event) => onSelectedChange(event.target.checked)}
-            className="accent-primary size-4.5 cursor-pointer"
+            className="accent-brand size-4.5 cursor-pointer"
           />
           This is true, use it
         </label>

@@ -44,12 +44,12 @@ export function MatchScoreGauge({ score }: { score: number }) {
             className={cn('animate-draw stroke-current', SCORE_TEXT[level])}
           />
         </svg>
-        <span className="absolute inset-0 flex items-center justify-center text-4xl font-semibold tracking-tight">
+        <span className="absolute inset-0 flex items-center justify-center text-[2.75rem] font-light tracking-[-0.03em]">
           {score}
         </span>
       </div>
       <div>
-        <p className="text-lg font-semibold">{VERDICT[level].title}</p>
+        <p className="text-xl">{VERDICT[level].title}</p>
         <p className="text-muted-foreground text-sm text-pretty">{VERDICT[level].text}</p>
       </div>
     </div>

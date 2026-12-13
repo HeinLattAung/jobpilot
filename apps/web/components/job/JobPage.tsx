@@ -43,7 +43,7 @@ export function JobPage({ id, tab }: { id: string; tab?: string }) {
         </div>
         <Tabs
           defaultValue={tab && JOB_TABS.includes(tab) ? tab : 'description'}
-          className="bg-card min-w-0 gap-0 rounded-2xl border"
+          className="bg-card min-w-0 gap-0 rounded-2xl border dark:border-transparent"
         >
           <div className="overflow-x-auto overflow-y-hidden border-b px-3 md:px-5">
             <TabsList variant="line" className="h-12! gap-3">

@@ -26,7 +26,7 @@ export function ResumePage() {
       {isPending && <Skeleton className="h-72 w-full rounded-xl" />}
       {error && !resume && <ErrorState error={error} onRetry={() => void refetch()} />}
       {resume && (
-        <section className="bg-card rounded-2xl border p-4 md:p-6">
+        <section className="bg-card rounded-2xl border dark:border-transparent p-4 md:p-6">
           <h2 className="font-semibold break-words">{resume.fileName ?? 'Pasted text'}</h2>
           <p className="text-muted-foreground mb-4 text-sm">
             Added {formatDate(resume.createdAt)}. This is the text the AI reads.

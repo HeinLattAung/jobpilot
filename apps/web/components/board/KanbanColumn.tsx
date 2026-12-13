@@ -30,7 +30,7 @@ export function KanbanColumn({ status, jobs, active }: KanbanColumnProps) {
       aria-label={STATUS_LABELS[status]}
       className="flex w-[82vw] max-w-72 shrink-0 snap-center flex-col gap-2.5 md:w-auto md:max-w-none md:min-w-44 md:flex-1 md:snap-none"
     >
-      <h2 className="flex items-center gap-2 px-1 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 px-1 text-[0.9375rem] font-medium">
         <StatusIcon status={status} />
         {STATUS_LABELS[status]}
         <span className="text-muted-foreground font-normal" aria-label={`${jobs.length} jobs`}>
@@ -41,8 +41,8 @@ export function KanbanColumn({ status, jobs, active }: KanbanColumnProps) {
         <ul
           ref={setNodeRef}
           className={cn(
-            'bg-muted/70 dark:bg-card/45 flex min-h-40 flex-1 flex-col gap-2 rounded-2xl p-2 transition-colors',
-            active && 'bg-accent ring-primary/60 ring-2',
+            'edge-lit bg-muted/70 dark:bg-transparent flex min-h-40 flex-1 flex-col gap-2 rounded-2xl p-2 transition-colors',
+            active && 'bg-accent dark:bg-accent ring-primary/60 ring-2',
           )}
         >
           {jobs.map((job) => (

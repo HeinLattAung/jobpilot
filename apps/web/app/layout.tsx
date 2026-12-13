@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import { Instrument_Sans } from 'next/font/google';
+import { Host_Grotesk } from 'next/font/google';
 import { Providers } from '@/components/Providers';
 import './globals.css';
 
-const instrumentSans = Instrument_Sans({ variable: '--font-sans', subsets: ['latin'] });
+const hostGrotesk = Host_Grotesk({ variable: '--font-sans', subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: { default: 'JobPilot', template: '%s | JobPilot' },
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${instrumentSans.variable} font-sans antialiased`}>
+      <body className={`${hostGrotesk.variable} font-sans antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

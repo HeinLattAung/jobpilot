@@ -1,29 +1,13 @@
 import { RedirectIfLoggedIn } from '@/components/auth/RedirectIfLoggedIn';
-import { Logo } from '@/components/common/Logo';
-import { FlightRoute } from '@/components/landing/FlightRoute';
 
+/** The same black room as the landing page it is reached from. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
+    <div className="dark bg-background text-foreground relative isolate min-h-dvh overflow-hidden scheme-dark">
       <RedirectIfLoggedIn />
-      <aside className="bg-frame text-frame-foreground relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
-        <Logo href="/" />
-        <FlightRoute className="absolute inset-x-0 top-1/4 w-full" />
-        <div className="grid max-w-md gap-4">
-          <p className="text-3xl leading-tight font-semibold tracking-tight text-balance">
-            Know which jobs fit before you spend an evening applying
-          </p>
-          <p className="text-frame-muted text-pretty">
-            Match scores, honest cover letters and one board for every application.
-          </p>
-        </div>
-      </aside>
-      <main className="flex flex-col items-center justify-center gap-10 px-4 py-10">
-        <div className="lg:hidden">
-          <Logo href="/" />
-        </div>
-        <div className="w-full max-w-sm">{children}</div>
-      </main>
+      <div className="mx-auto flex min-h-dvh max-w-[90rem] flex-col px-5 py-6 md:px-10 lg:px-14">
+        {children}
+      </div>
     </div>
   );
 }
