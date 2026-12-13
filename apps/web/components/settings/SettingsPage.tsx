@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormField } from '@/components/common/FormField';
+import { PageHeader } from '@/components/common/PageHeader';
 import { SubmitButton } from '@/components/common/SubmitButton';
 import { Input } from '@/components/ui/input';
 import { api, errorMessage } from '@/lib/api-client';
@@ -17,8 +18,8 @@ export function SettingsPage() {
   const { user } = useAuth();
   if (!user) return null;
   return (
-    <div className="mx-auto grid max-w-xl gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+    <div className="mx-auto grid max-w-2xl gap-6">
+      <PageHeader title="Settings" />
       {user.isDemo ? (
         <p className="bg-accent rounded-xl px-4 py-3 text-sm">
           The demo account is shared, so its settings cannot be changed.
@@ -52,7 +53,7 @@ function ProfileForm({ user }: { user: UserProfile }) {
     <form
       onSubmit={handleSubmit((input) => save.mutate(input))}
       noValidate
-      className="bg-card grid gap-4 rounded-xl border p-4 shadow-sm md:p-6"
+      className="bg-card grid gap-4 rounded-2xl border p-4 md:p-6"
     >
       <h2 className="font-semibold">Profile</h2>
       <FormField
@@ -82,7 +83,7 @@ function DeleteAccount() {
     onError: (error) => toast.error(errorMessage(error)),
   });
   return (
-    <section className="bg-card grid gap-4 rounded-xl border p-4 shadow-sm md:p-6">
+    <section className="bg-card grid gap-4 rounded-2xl border p-4 md:p-6">
       <h2 className="font-semibold">Delete account</h2>
       <p className="text-muted-foreground text-sm">
         Deletes your account, resumes, jobs, analyses and cover letters for good.

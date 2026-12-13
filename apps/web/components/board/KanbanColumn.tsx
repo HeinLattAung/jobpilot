@@ -3,9 +3,18 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { JobCard, JobStatus } from '@jobpilot/shared';
+import { StatusIcon } from '@/components/common/StatusIcon';
 import { STATUS_LABELS } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { SortableJobCard } from './SortableJobCard';
+
+const EMPTY_TEXT: Record<JobStatus, string> = {
+  SAVED: 'Jobs you may apply for',
+  APPLIED: 'Drag a job here when you apply',
+  INTERVIEW: 'Interviews show up here',
+  OFFER: 'Your offers land here',
+  REJECTED: 'Nothing here, good',
+};
 
 interface KanbanColumnProps {
   status: JobStatus;
@@ -19,9 +28,10 @@ export function KanbanColumn({ status, jobs, active }: KanbanColumnProps) {
   return (
     <section
       aria-label={STATUS_LABELS[status]}
-      className="flex w-[82vw] max-w-72 shrink-0 snap-center flex-col gap-2 md:w-auto md:max-w-none md:min-w-44 md:flex-1 md:snap-none"
+      className="flex w-[82vw] max-w-72 shrink-0 snap-center flex-col gap-2.5 md:w-auto md:max-w-none md:min-w-44 md:flex-1 md:snap-none"
     >
       <h2 className="flex items-center gap-2 px-1 text-sm font-semibold">
+        <StatusIcon status={status} />
         {STATUS_LABELS[status]}
         <span className="text-muted-foreground font-normal" aria-label={`${jobs.length} jobs`}>
           {jobs.length}
@@ -31,13 +41,18 @@ export function KanbanColumn({ status, jobs, active }: KanbanColumnProps) {
         <ul
           ref={setNodeRef}
           className={cn(
-            'bg-muted/60 flex min-h-40 flex-1 flex-col gap-2 rounded-xl p-2',
-            active && 'ring-primary/50 ring-2',
+            'bg-muted/70 dark:bg-card/45 flex min-h-40 flex-1 flex-col gap-2 rounded-2xl p-2 transition-colors',
+            active && 'bg-accent ring-primary/60 ring-2',
           )}
         >
           {jobs.map((job) => (
             <SortableJobCard key={job.id} job={job} />
           ))}
+          {jobs.length === 0 && !active && (
+            <li className="text-muted-foreground px-3 py-6 text-center text-sm">
+              {EMPTY_TEXT[status]}
+            </li>
+          )}
         </ul>
       </SortableContext>
     </section>

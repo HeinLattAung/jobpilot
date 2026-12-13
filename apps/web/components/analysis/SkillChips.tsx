@@ -2,8 +2,8 @@ import { Check, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const VARIANTS = {
-  matched: { icon: Check, className: 'bg-success/10 border-success/30', iconClass: 'text-success' },
-  missing: { icon: Minus, className: 'bg-warning/10 border-warning/40', iconClass: 'text-warning' },
+  matched: { icon: Check, className: 'bg-success/12', iconClass: 'text-success' },
+  missing: { icon: Minus, className: 'bg-warning/15', iconClass: 'text-warning' },
   neutral: { icon: null, className: 'bg-muted', iconClass: '' },
 } as const;
 
@@ -18,7 +18,7 @@ export function SkillChips({ title, skills, variant, emptyText }: SkillChipsProp
   const { icon: Icon, className, iconClass } = VARIANTS[variant];
   return (
     <section>
-      <h3 className="mb-2 text-sm font-medium">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       {skills.length === 0 ? (
         <p className="text-muted-foreground text-sm">{emptyText}</p>
       ) : (
@@ -27,7 +27,7 @@ export function SkillChips({ title, skills, variant, emptyText }: SkillChipsProp
             <li
               key={skill}
               className={cn(
-                'flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm break-words',
+                'flex items-center gap-1 rounded-md px-2 py-1 text-sm break-words',
                 className,
               )}
             >

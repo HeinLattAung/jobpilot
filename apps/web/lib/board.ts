@@ -1,4 +1,5 @@
 import { JOB_STATUSES, JobStatus, type JobCard, type MoveJobInput } from '@jobpilot/shared';
+import { followUpDays, isStrongMatch } from './format';
 
 export type Columns = Record<JobStatus, string[]>;
 
@@ -13,11 +14,26 @@ export function toColumns(jobs: JobCard[]): Columns {
   ) as Columns;
 }
 
-export function filterJobs(jobs: JobCard[], query: string): JobCard[] {
+export type BoardView = 'all' | 'strong' | 'follow-up';
+
+export const VIEW_LABELS: Record<BoardView, string> = {
+  all: 'All jobs',
+  strong: 'Strong matches',
+  'follow-up': 'Needs follow-up',
+};
+
+const IN_VIEW: Record<BoardView, (job: JobCard) => boolean> = {
+  all: () => true,
+  strong: isStrongMatch,
+  'follow-up': (job) => followUpDays(job) !== null,
+};
+
+export function filterJobs(jobs: JobCard[], query: string, view: BoardView = 'all'): JobCard[] {
   const text = query.trim().toLowerCase();
-  if (!text) return jobs;
   return jobs.filter(
-    (job) => job.company.toLowerCase().includes(text) || job.title.toLowerCase().includes(text),
+    (job) =>
+      IN_VIEW[view](job) &&
+      (job.company.toLowerCase().includes(text) || job.title.toLowerCase().includes(text)),
   );
 }
 

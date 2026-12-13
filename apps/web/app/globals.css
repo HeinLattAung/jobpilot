@@ -8,8 +8,12 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --color-frame: var(--frame);
+  --color-frame-raised: var(--frame-raised);
+  --color-frame-foreground: var(--frame-foreground);
+  --color-frame-muted: var(--frame-muted);
+  --color-frame-accent: var(--frame-accent);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -40,51 +44,59 @@
 
 :root {
   --radius: 0.5rem;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f4f7fa;
+  --foreground: #0f2136;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #0f2136;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #4f46e5;
+  --popover-foreground: #0f2136;
+  --primary: #1b57d6;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #eef2ff;
-  --accent-foreground: #0f172a;
-  --destructive: #dc2626;
-  --success: #16a34a;
-  --warning: #f59e0b;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #4f46e5;
-  --chart-1: #4f46e5;
+  --secondary: #e8eef4;
+  --secondary-foreground: #0f2136;
+  --muted: #e8eef4;
+  --muted-foreground: #54677b;
+  --accent: #e5eefd;
+  --accent-foreground: #0f2136;
+  --destructive: #c92a2a;
+  --success: #15803d;
+  --warning: #d98207;
+  --border: #dae3ec;
+  --input: #c9d5e1;
+  --ring: #1b57d6;
+  --chart-1: #1b57d6;
+  /* The navy frame: sidebar, landing hero and login panel. */
+  --frame: #0d2138;
+  --frame-raised: #193450;
+  --frame-foreground: #f2f7fc;
+  --frame-muted: #a3b8ce;
+  --frame-accent: #8fbeff;
 }
 
 .dark {
-  --background: #0b1120;
-  --foreground: #e5e7eb;
-  --card: #111827;
-  --card-foreground: #e5e7eb;
-  --popover: #111827;
-  --popover-foreground: #e5e7eb;
-  --primary: #818cf8;
-  --primary-foreground: #0b1120;
-  --secondary: #1e293b;
-  --secondary-foreground: #e5e7eb;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: #1e2340;
-  --accent-foreground: #e5e7eb;
+  --background: #0a1625;
+  --foreground: #e4ecf5;
+  --card: #112135;
+  --card-foreground: #e4ecf5;
+  --popover: #152841;
+  --popover-foreground: #e4ecf5;
+  --primary: #7fb0ff;
+  --primary-foreground: #0a1625;
+  --secondary: #1b2f47;
+  --secondary-foreground: #e4ecf5;
+  --muted: #1b2f47;
+  --muted-foreground: #98acc1;
+  --accent: #17304f;
+  --accent-foreground: #e4ecf5;
   --destructive: #f87171;
   --success: #4ade80;
   --warning: #fbbf24;
-  --border: #1f2937;
-  --input: #1f2937;
-  --ring: #818cf8;
-  --chart-1: #818cf8;
+  --border: #20354f;
+  --input: #2c4562;
+  --ring: #7fb0ff;
+  --chart-1: #7fb0ff;
+  --frame: #0c1b2e;
+  --frame-raised: #182f4a;
 }
 
 @layer base {
@@ -97,6 +109,16 @@
   html {
     @apply font-sans;
   }
+}
+
+/* The one entrance animation: a score or a route drawing itself from start to end. */
+@keyframes draw {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+.animate-draw {
+  animation: draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

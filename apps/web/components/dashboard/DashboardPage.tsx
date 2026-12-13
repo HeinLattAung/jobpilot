@@ -5,9 +5,15 @@ import type { Stats } from '@jobpilot/shared';
 import { ChartColumn } from 'lucide-react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Panel } from '@/components/common/Panel';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useJobs } from '@/hooks/useJobs';
+import { useResume } from '@/hooks/useResume';
 import { useStats } from '@/hooks/useStats';
+import { NextSteps } from './NextSteps';
+import { StageCounts } from './StageCounts';
 import { StatCard } from './StatCard';
 import { TopMissingSkills } from './TopMissingSkills';
 import { WeeklyChart } from './WeeklyChart';
@@ -44,35 +50,48 @@ export function DashboardPage() {
   };
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+    <div className="mx-auto grid max-w-6xl gap-6">
+      <PageHeader title="Dashboard" />
       {content()}
     </div>
   );
 }
 
 function Dashboard({ stats }: { stats: Stats }) {
+  const { data: jobs } = useJobs();
+  const { data: resume } = useResume();
   return (
-    <div className="grid gap-4">
-      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total jobs" value={stats.totalJobs} />
-        <StatCard label="Applied this week" value={stats.appliedThisWeek} />
-        <StatCard label="Interviews" value={stats.interviews} hint="In the Interview column now" />
+    <div className="grid gap-6">
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <Panel title="What to do next">
+          {jobs && resume !== undefined ? (
+            <NextSteps jobs={jobs} hasResume={!!resume} />
+          ) : (
+            <Skeleton className="h-56" />
+          )}
+        </Panel>
+        <Panel title="Where your jobs are">
+          {jobs ? <StageCounts jobs={jobs} /> : <Skeleton className="h-40" />}
+        </Panel>
+      </div>
+      {/* The gaps show the border colour, which draws the lines between the numbers. */}
+      <dl className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-2xl border lg:grid-cols-4">
+        <StatCard label="Total jobs" value={stats.totalJobs} hint="On your board" />
+        <StatCard label="Applied this week" value={stats.appliedThisWeek} hint="Since Monday" />
+        <StatCard label="Interviews" value={stats.interviews} hint="In progress now" />
         <StatCard
           label="Interview rate"
           value={stats.interviewRate === null ? '–' : `${stats.interviewRate}%`}
-          hint="Of the jobs you applied for"
+          hint="Of jobs you applied for"
         />
       </dl>
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <section className="bg-card min-w-0 rounded-xl border p-4 shadow-sm md:p-6">
-          <h2 className="mb-4 font-semibold">Applications per week</h2>
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <Panel title="Applications per week">
           <WeeklyChart weekly={stats.weekly} />
-        </section>
-        <section className="bg-card min-w-0 rounded-xl border p-4 shadow-sm md:p-6">
-          <h2 className="mb-4 font-semibold">Top missing skills to learn next</h2>
+        </Panel>
+        <Panel title="Skills to learn next">
           <TopMissingSkills skills={stats.topMissingSkills} />
-        </section>
+        </Panel>
       </div>
     </div>
   );

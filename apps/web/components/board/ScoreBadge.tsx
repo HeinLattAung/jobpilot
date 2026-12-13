@@ -25,7 +25,10 @@ export function ScoreBadge({ analysis }: { analysis: JobCard['analysis'] }) {
     <span
       data-level={level}
       aria-label={`Match score ${analysis.matchScore}%`}
-      className={cn('rounded-md border px-1.5 py-0.5 text-xs font-semibold', SCORE_BADGE[level])}
+      className={cn(
+        'text-foreground shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold',
+        SCORE_BADGE[level],
+      )}
     >
       {analysis.matchScore}%
     </span>

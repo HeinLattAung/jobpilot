@@ -8,7 +8,7 @@ export const SCORE_TEXT: Record<ScoreLevel, string> = {
 
 /** A tint with normal text colour, which stays readable in both themes. */
 export const SCORE_BADGE: Record<ScoreLevel, string> = {
-  success: 'bg-success/15 border-success/40',
-  warning: 'bg-warning/15 border-warning/40',
-  danger: 'bg-destructive/15 border-destructive/40',
+  success: 'bg-success/15',
+  warning: 'bg-warning/20',
+  danger: 'bg-destructive/15',
 };

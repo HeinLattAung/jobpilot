@@ -6,9 +6,10 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRestoreSession } from '@/hooks/useSession';
 import { BoardSearchProvider } from './board-search';
+import { CommandPaletteProvider } from './CommandPalette';
 import { MobileTabBar } from './MobileTabBar';
+import { MobileTopBar } from './MobileTopBar';
 import { Sidebar } from './Sidebar';
-import { Topbar } from './Topbar';
 
 /** The frame around every private page. Guests are sent to the login page. */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -36,14 +37,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
   return (
     <BoardSearchProvider>
-      <div className="flex min-h-dvh">
-        <Sidebar />
-        <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
-          <Topbar />
-          <main className="flex-1 p-4 md:p-6">{children}</main>
+      <CommandPaletteProvider>
+        <div className="flex min-h-dvh">
+          <Sidebar />
+          <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
+            <MobileTopBar />
+            <main className="flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+          </div>
+          <MobileTabBar />
         </div>
-        <MobileTabBar />
-      </div>
+      </CommandPaletteProvider>
     </BoardSearchProvider>
   );
 }

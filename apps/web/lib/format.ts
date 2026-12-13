@@ -1,4 +1,4 @@
-import { JobStatus } from '@jobpilot/shared';
+import { JobStatus, type JobCard } from '@jobpilot/shared';
 
 const DAY_MS = 86_400_000;
 export const FOLLOW_UP_DAYS = 7;
@@ -49,4 +49,17 @@ export type ScoreLevel = 'success' | 'warning' | 'danger';
 export function scoreLevel(score: number): ScoreLevel {
   if (score >= 75) return 'success';
   return score >= 50 ? 'warning' : 'danger';
+}
+
+export function isStrongMatch({ analysis }: Pick<JobCard, 'analysis'>): boolean {
+  return (
+    analysis?.status === 'DONE' &&
+    analysis.matchScore !== null &&
+    scoreLevel(analysis.matchScore) === 'success'
+  );
+}
+
+/** "4 Dec", for places where the year is clear. */
+export function formatDayMonth(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }

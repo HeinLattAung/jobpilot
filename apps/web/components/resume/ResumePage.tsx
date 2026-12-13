@@ -1,8 +1,7 @@
 'use client';
 
-import { FileText } from 'lucide-react';
-import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
+import { PageHeader } from '@/components/common/PageHeader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useResume } from '@/hooks/useResume';
 import { useAuth } from '@/lib/auth-store';
@@ -15,7 +14,7 @@ export function ResumePage() {
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Resume</h1>
+      <PageHeader title="Resume" description="Match scores and cover letters are based on this." />
       {user?.isDemo ? (
         <p className="bg-accent rounded-xl px-4 py-3 text-sm">
           The demo account is shared, so you cannot change its resume. Create a free account to use
@@ -26,11 +25,8 @@ export function ResumePage() {
       )}
       {isPending && <Skeleton className="h-72 w-full rounded-xl" />}
       {error && !resume && <ErrorState error={error} onRetry={() => void refetch()} />}
-      {resume === null && (
-        <EmptyState icon={FileText} text="No resume yet. Upload a PDF or paste the text above." />
-      )}
       {resume && (
-        <section className="bg-card rounded-xl border p-4 shadow-sm md:p-6">
+        <section className="bg-card rounded-2xl border p-4 md:p-6">
           <h2 className="font-semibold break-words">{resume.fileName ?? 'Pasted text'}</h2>
           <p className="text-muted-foreground mb-4 text-sm">
             Added {formatDate(resume.createdAt)}. This is the text the AI reads.

@@ -6,6 +6,7 @@ import { CoverLetterTab } from '@/components/cover-letter/CoverLetterTab';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useJob } from '@/hooks/useJobs';
+import { JobDescription } from './JobDescription';
 import { HistoryTab } from './HistoryTab';
 import { JobHeader } from './JobHeader';
 import { NotesTab } from './NotesTab';
@@ -16,7 +17,7 @@ export function JobPage({ id }: { id: string }) {
     return error ? (
       <ErrorState error={error} onRetry={() => void refetch()} />
     ) : (
-      <div className="mx-auto grid max-w-5xl gap-6" aria-busy aria-label="Loading">
+      <div className="mx-auto grid max-w-6xl gap-6" aria-busy aria-label="Loading">
         <Skeleton className="h-16 w-80 max-w-full" />
         <Skeleton className="h-56 w-full" />
         <Skeleton className="h-72 w-full" />
@@ -25,36 +26,39 @@ export function JobPage({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6">
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
       <JobHeader job={job} />
-      <AnalysisPanel jobId={id} />
-      <Tabs defaultValue="description" className="min-w-0 gap-4">
-        <div className="overflow-x-auto overflow-y-hidden">
-          <TabsList>
-            <TabsTrigger value="description">Description</TabsTrigger>
-            <TabsTrigger value="cover-letter">Cover letter</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
-          </TabsList>
+      {/* The match comes first when reading; on wide screens it stands on the right. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="lg:order-last">
+          <AnalysisPanel jobId={id} />
         </div>
-        <div className="bg-card rounded-xl border p-4 shadow-sm md:p-6">
-          <TabsContent value="description">
-            <p className="max-w-prose text-sm leading-relaxed break-words whitespace-pre-wrap">
-              {job.description}
-            </p>
-          </TabsContent>
-          <TabsContent value="cover-letter">
-            <CoverLetterTab jobId={id} />
-          </TabsContent>
-          {/* Stays mounted, so notes that are still being saved are not lost. */}
-          <TabsContent value="notes" forceMount className="data-[state=inactive]:hidden">
-            <NotesTab job={job} />
-          </TabsContent>
-          <TabsContent value="history">
-            <HistoryTab history={job.history} />
-          </TabsContent>
-        </div>
-      </Tabs>
+        <Tabs defaultValue="description" className="bg-card min-w-0 gap-0 rounded-2xl border">
+          <div className="overflow-x-auto overflow-y-hidden border-b px-3 md:px-5">
+            <TabsList variant="line" className="h-12! gap-3">
+              <TabsTrigger value="description">Description</TabsTrigger>
+              <TabsTrigger value="cover-letter">Cover letter</TabsTrigger>
+              <TabsTrigger value="notes">Notes</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+            </TabsList>
+          </div>
+          <div className="p-4 md:p-6">
+            <TabsContent value="description">
+              <JobDescription text={job.description} />
+            </TabsContent>
+            <TabsContent value="cover-letter">
+              <CoverLetterTab jobId={id} />
+            </TabsContent>
+            {/* Stays mounted, so notes that are still being saved are not lost. */}
+            <TabsContent value="notes" forceMount className="data-[state=inactive]:hidden">
+              <NotesTab job={job} />
+            </TabsContent>
+            <TabsContent value="history">
+              <HistoryTab history={job.history} />
+            </TabsContent>
+          </div>
+        </Tabs>
+      </div>
     </div>
   );
 }

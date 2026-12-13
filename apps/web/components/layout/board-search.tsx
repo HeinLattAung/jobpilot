@@ -7,7 +7,7 @@ const BoardSearchContext = createContext<{ query: string; setQuery: (query: stri
   setQuery: () => undefined,
 });
 
-/** Shares the top bar's search text with the board, and keeps it while the user opens a job. */
+/** Keeps the board's filter text while the user opens a job and comes back. */
 export function BoardSearchProvider({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState('');
   return <BoardSearchContext value={{ query, setQuery }}>{children}</BoardSearchContext>;

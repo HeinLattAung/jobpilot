@@ -1,15 +1,15 @@
 interface StatCardProps {
   label: string;
   value: string | number;
-  hint?: string;
+  hint: string;
 }
 
 export function StatCard({ label, value, hint }: StatCardProps) {
   return (
-    <div className="bg-card rounded-xl border p-4 shadow-sm">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
+    <div className="bg-card p-4 md:px-6 md:py-5">
+      <dt className="text-sm font-medium">{label}</dt>
       <dd className="mt-1 text-3xl font-semibold tracking-tight">{value}</dd>
-      {hint && <dd className="text-muted-foreground mt-1 text-xs">{hint}</dd>}
+      <dd className="text-muted-foreground mt-0.5 text-sm">{hint}</dd>
     </div>
   );
 }

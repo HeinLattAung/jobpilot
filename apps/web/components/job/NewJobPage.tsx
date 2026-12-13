@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/common/PageHeader';
 import { useCreateJob } from '@/hooks/useJobs';
 import { errorMessage } from '@/lib/api-client';
 import { JobForm } from './JobForm';
@@ -11,7 +12,10 @@ export function NewJobPage() {
   const create = useCreateJob();
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Add job</h1>
+      <PageHeader
+        title="Add job"
+        description="Paste the whole job post. Your match score is ready a few seconds later."
+      />
       <JobForm
         // Keep the button disabled until the next page is there, so a job is not added twice.
         pending={create.isPending || create.isSuccess}

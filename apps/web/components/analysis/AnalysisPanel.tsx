@@ -10,7 +10,7 @@ import { isRunning, useAnalysis, useRequestAnalysis } from '@/hooks/useAnalysis'
 import { useResume } from '@/hooks/useResume';
 import { errorMessage } from '@/lib/api-client';
 import { AnalysisSkeleton } from './AnalysisSkeleton';
-import { MatchScoreRing } from './MatchScoreRing';
+import { MatchScoreGauge } from './MatchScoreGauge';
 import { SkillChips } from './SkillChips';
 import { TipsList } from './TipsList';
 
@@ -72,53 +72,47 @@ export function AnalysisPanel({ jobId }: { jobId: string }) {
       );
     }
     return (
-      <div className="flex flex-col gap-6 sm:flex-row">
-        <div className="flex flex-col items-center gap-4">
-          <MatchScoreRing score={analysis.matchScore} />
-          {startButton('Re-analyze', 'outline')}
-        </div>
-        <div className="grid min-w-0 flex-1 gap-5">
-          <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-6">
+        <MatchScoreGauge score={analysis.matchScore} />
+        <SkillChips
+          title="Missing skills"
+          variant="missing"
+          skills={analysis.missingSkills}
+          emptyText="Nothing missing. Your resume shows every required skill."
+        />
+        <SkillChips
+          title="Matched skills"
+          variant="matched"
+          skills={analysis.matchedSkills}
+          emptyText="No matching skills found in your resume."
+        />
+        <TipsList tips={analysis.tips} />
+        <details className="text-sm">
+          <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer">
+            All skills in this job
+          </summary>
+          <div className="mt-3 grid gap-5">
             <SkillChips
-              title="Matched"
-              variant="matched"
-              skills={analysis.matchedSkills}
-              emptyText="No matching skills found in your resume."
+              title="Required"
+              variant="neutral"
+              skills={analysis.requiredSkills}
+              emptyText="None listed."
             />
             <SkillChips
-              title="Missing"
-              variant="missing"
-              skills={analysis.missingSkills}
-              emptyText="Nothing missing. Your resume shows every required skill."
+              title="Nice to have"
+              variant="neutral"
+              skills={analysis.niceToHave}
+              emptyText="None listed."
             />
           </div>
-          <TipsList tips={analysis.tips} />
-          <details className="text-sm">
-            <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer">
-              All skills in this job
-            </summary>
-            <div className="mt-3 grid gap-5 lg:grid-cols-2">
-              <SkillChips
-                title="Required"
-                variant="neutral"
-                skills={analysis.requiredSkills}
-                emptyText="None listed."
-              />
-              <SkillChips
-                title="Nice to have"
-                variant="neutral"
-                skills={analysis.niceToHave}
-                emptyText="None listed."
-              />
-            </div>
-          </details>
-        </div>
+        </details>
+        {startButton('Re-analyze', 'outline')}
       </div>
     );
   };
 
   return (
-    <section aria-label="AI match" className="bg-card rounded-xl border p-4 shadow-sm md:p-6">
+    <section aria-label="AI match" className="bg-card rounded-2xl border p-4 md:p-6">
       <p
         role="status"
         aria-live="polite"

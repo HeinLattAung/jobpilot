@@ -2,15 +2,9 @@ import { render, screen } from '@testing-library/react';
 import type { JobCard as Job } from '@jobpilot/shared';
 import { describe, expect, it } from 'vitest';
 import { JobCard } from '@/components/board/JobCard';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { daysAgo, makeJob } from './job-factory';
 
-const show = (changes: Partial<Job>) =>
-  render(
-    <TooltipProvider>
-      <JobCard job={makeJob(changes)} />
-    </TooltipProvider>,
-  );
+const show = (changes: Partial<Job>) => render(<JobCard job={makeJob(changes)} />);
 
 describe('JobCard', () => {
   it.each([
@@ -33,14 +27,14 @@ describe('JobCard', () => {
 
   it('suggests a follow-up only after 7 days in Applied', () => {
     show({ status: 'APPLIED', appliedAt: daysAgo(7.5) });
-    expect(screen.getByLabelText('No update for 7 days — follow up?')).toBeInTheDocument();
+    expect(screen.getByText('Follow up (7 days)')).toBeInTheDocument();
   });
 
   it.each([
     ['almost 7 days', { status: 'APPLIED', appliedAt: daysAgo(6.9) }],
     ['another column', { status: 'INTERVIEW', appliedAt: daysAgo(30) }],
-  ] as const)('shows no follow-up dot for %s', (_, changes) => {
+  ] as const)('shows no follow-up reminder for %s', (_, changes) => {
     show(changes);
-    expect(screen.queryByLabelText(/follow up/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/follow up/i)).not.toBeInTheDocument();
   });
 });

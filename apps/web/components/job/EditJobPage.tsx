@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { updateJobSchema } from '@jobpilot/shared';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/common/PageHeader';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useJob, useUpdateJob } from '@/hooks/useJobs';
@@ -17,7 +18,7 @@ export function EditJobPage({ id }: { id: string }) {
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Edit job</h1>
+      <PageHeader title="Edit job" />
       {!job && error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {!job && !error && <Skeleton className="h-96 w-full" />}
       {job && (
