@@ -3,8 +3,17 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { JobDetail } from '@jobpilot/shared';
-import { ArrowLeft, Banknote, Ellipsis, ExternalLink, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { JobStatus, type JobDetail } from '@jobpilot/shared';
+import {
+  ArrowLeft,
+  Banknote,
+  Ellipsis,
+  ExternalLink,
+  Mail,
+  MapPin,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { CompanyMark } from '@/components/common/CompanyMark';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -17,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useDeleteJob } from '@/hooks/useJobs';
 import { errorMessage } from '@/lib/api-client';
+import { gmailRepliesUrl } from '@/lib/gmail';
 import { RouteStepper } from './RouteStepper';
 
 export function JobHeader({ job }: { job: JobDetail }) {
@@ -51,6 +61,14 @@ export function JobHeader({ job }: { job: JobDetail }) {
             <p className="text-muted-foreground break-words">{job.company}</p>
           </div>
         </div>
+        {job.status !== JobStatus.SAVED && (
+          <Button variant="outline" className="order-last w-full sm:order-none sm:w-auto" asChild>
+            <a href={gmailRepliesUrl(job)} target="_blank" rel="noopener noreferrer">
+              <Mail aria-hidden /> Check replies in Gmail
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon" aria-label="More actions">

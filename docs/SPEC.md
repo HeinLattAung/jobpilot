@@ -86,13 +86,17 @@
 - "What to do next" on the dashboard shows interviews in the next 7 days, and to-dos that are late or due by tomorrow.
 - A plan can be opened in Google Calendar or downloaded as an .ics file. No AI and no outside service is used.
 - **Automatic calendar:** a private link (`/calendar/<secret>.ics`) that Google Calendar, Apple Calendar and Outlook follow, so every date with its changes appears there by itself. It can be renewed or turned off, and the demo account cannot turn it on. Google decides how often it looks, usually once or twice a day.
+- A to-do is stored at midnight UTC and means a whole day in every time zone; an interview is an exact moment.
 
 ### US-15 Find jobs (v2.1)
 - One search asks Himalayas, Jobicy and Arbeitnow at the same time, by words and country. Their free APIs need no key and allow showing their jobs when the source is named and linked.
 - A result shows its source, place, salary if known, date and full text. "Save" puts it on the board, which starts the analysis as in US-3.
 - Links open the same search on Google, LinkedIn, Indeed and JobsDB or Jobstreet. These sites do not let other apps show their jobs, so nothing is copied from them.
 - **AC:** answers are kept for an hour; one site that is down is named and does not stop the others; all down gives 503 `JOB_SEARCH_UNAVAILABLE`. Nothing about the user is sent to the sites, only the search.
-- A to-do is stored at midnight UTC and means a whole day in every time zone; an interview is an exact moment.
+
+### US-16 Check replies (v2.1)
+- The page of a job that is not just saved has a "Check replies in Gmail" button. It opens the user's own Gmail with a search for emails that name the company since the application date, spam included.
+- It is only a link: JobPilot has no access to the mailbox and needs no approval from Google.
 
 ## 3. Tech Stack
 
