@@ -6,5 +6,8 @@ export const queryKeys = {
   resumeReview: (jobId: string) => ['resume-review', jobId] as const,
   aiUsage: ['ai-usage'] as const,
   resume: ['resume'] as const,
+  tasks: ['tasks'] as const,
+  calendarFeed: ['calendar-feed'] as const,
+  jobSearch: (query: string, country: string | null) => ['job-search', query, country] as const,
   stats: ['stats'] as const,
 };

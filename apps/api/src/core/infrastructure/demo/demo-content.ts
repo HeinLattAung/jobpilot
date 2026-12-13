@@ -34,6 +34,9 @@ English (professional), Thai (conversational)`;
 
 const DAY_MS = 86_400_000;
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
+/** A moment so many days from today, at an hour in UTC. */
+const inDays = (days: number, hour = 0) =>
+  new Date(Math.floor(Date.now() / DAY_MS + days) * DAY_MS + hour * 3_600_000);
 
 interface SeedJob {
   company: string;
@@ -53,6 +56,8 @@ interface SeedJob {
   letter?: { tone: Tone; length: Length; text: string };
   resumeSuggestions?: ResumeSuggestion[];
   questions?: Omit<Prisma.InterviewQuestionCreateWithoutJobInput, 'position'>[];
+  /** Written when the content is written, so the dates are always around today. */
+  tasks?: () => Prisma.TaskCreateWithoutJobInput[];
 }
 
 const JOBS: SeedJob[] = [
@@ -78,6 +83,11 @@ Nice to have
 - Docker
 - Experience in healthcare software`,
     notes: 'Interview with the team lead went well. Second call is about system design.',
+    tasks: () => [
+      { kind: 'TODO', title: 'Read about their product', dueAt: inDays(-2), done: true },
+      { kind: 'TODO', title: 'Practice the Redis and queue questions', dueAt: inDays(2) },
+      { kind: 'INTERVIEW', title: 'Technical interview, video call', dueAt: inDays(3, 3) },
+    ],
     steps: [
       ['SAVED', 24],
       ['APPLIED', 22],
@@ -200,6 +210,7 @@ Requirements
 Nice to have
 - Experience with payment systems
 - Terraform`,
+    tasks: () => [{ kind: 'TODO', title: 'Email the recruiter', dueAt: inDays(1) }],
     steps: [
       ['SAVED', 12],
       ['APPLIED', 10],
@@ -322,6 +333,10 @@ Nice to have
 - WebRTC
 - AWS`,
     notes: 'Offer received. Reply by Friday. Ask about the equipment budget.',
+    tasks: () => [
+      { kind: 'INTERVIEW', title: 'Offer call with the manager', dueAt: inDays(6, 8) },
+      { kind: 'TODO', title: 'List questions about the contract', dueAt: inDays(4) },
+    ],
     steps: [
       ['SAVED', 44],
       ['APPLIED', 41],
@@ -470,6 +485,7 @@ function toJob(job: SeedJob, resumeId: string, position: number): Prisma.JobCrea
         suggestions: job.resumeSuggestions.map((suggestion) => ({ ...suggestion })),
       },
     },
+    tasks: { create: job.tasks?.() },
     questions: {
       create: job.questions?.map((question, position) => ({ ...question, position })),
     },

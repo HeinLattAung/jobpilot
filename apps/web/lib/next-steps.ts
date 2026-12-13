@@ -1,18 +1,22 @@
-import { JobStatus, type JobCard } from '@jobpilot/shared';
+import { JobStatus, TaskKind, type JobCard, type TaskView } from '@jobpilot/shared';
 import { followUpDays, isStrongMatch } from './format';
+import { daysUntil, formatDue, isOverdue, isUpcomingInterview } from './tasks';
 
 export interface NextStep {
   id: string;
-  kind: 'resume' | 'interview' | 'follow-up' | 'apply';
+  kind: 'resume' | 'task' | 'interview' | 'follow-up' | 'apply';
   href: string;
   title: string;
   detail: string;
 }
 
 const MAX_STEPS = 5;
+/** How many days ahead a planned interview and a to-do are shown. */
+const INTERVIEW_DAYS = 7;
+const TODO_DAYS = 1;
 
 /** What the user should do now, most urgent first. */
-export function nextSteps(jobs: JobCard[], hasResume: boolean): NextStep[] {
+export function nextSteps(jobs: JobCard[], hasResume: boolean, tasks: TaskView[] = []): NextStep[] {
   const forJob = (job: JobCard, kind: NextStep['kind'], title: string, detail: string) => ({
     id: `${kind}-${job.id}`,
     kind,
@@ -21,8 +25,28 @@ export function nextSteps(jobs: JobCard[], hasResume: boolean): NextStep[] {
     detail,
   });
 
+  const within = (task: TaskView, days: number) => (daysUntil(task) ?? Infinity) <= days;
+  const planned = tasks.filter((task) => isUpcomingInterview(task) && within(task, INTERVIEW_DAYS));
+  const plannedJobs = new Set(planned.map((task) => task.job.id));
+  const plannedInterviews: NextStep[] = planned.map((task) => ({
+    id: task.id,
+    kind: 'interview',
+    href: `/jobs/${task.job.id}?tab=interview`,
+    title: `Prepare for ${task.job.company}`,
+    detail: `${formatDue(task)}: ${task.title}`,
+  }));
+  const todos: NextStep[] = tasks
+    .filter((task) => task.kind === TaskKind.TODO && !task.done && within(task, TODO_DAYS))
+    .map((task) => ({
+      id: task.id,
+      kind: 'task',
+      href: `/jobs/${task.job.id}?tab=plan`,
+      title: task.title,
+      detail: `${task.job.company}, ${isOverdue(task) ? 'late' : formatDue(task)?.toLowerCase()}`,
+    }));
+
   const interviews = jobs
-    .filter((job) => job.status === JobStatus.INTERVIEW)
+    .filter((job) => job.status === JobStatus.INTERVIEW && !plannedJobs.has(job.id))
     .map((job) => ({
       ...forJob(job, 'interview', `Prepare for ${job.company}`, `${job.title}, practice questions`),
       href: `/jobs/${job.id}?tab=interview`,
@@ -57,5 +81,8 @@ export function nextSteps(jobs: JobCard[], hasResume: boolean): NextStep[] {
           detail: 'Match scores and cover letters need it',
         },
       ];
-  return [...resume, ...interviews, ...followUps, ...toApply].slice(0, MAX_STEPS);
+  return [...resume, ...plannedInterviews, ...todos, ...interviews, ...followUps, ...toApply].slice(
+    0,
+    MAX_STEPS,
+  );
 }

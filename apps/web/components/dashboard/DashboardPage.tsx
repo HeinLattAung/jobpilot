@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useJobs } from '@/hooks/useJobs';
 import { useResume } from '@/hooks/useResume';
 import { useStats } from '@/hooks/useStats';
+import { useTasks } from '@/hooks/useTasks';
 import { NextSteps } from './NextSteps';
 import { StageCounts } from './StageCounts';
 import { StatCard } from './StatCard';
@@ -60,12 +61,14 @@ export function DashboardPage() {
 function Dashboard({ stats }: { stats: Stats }) {
   const { data: jobs } = useJobs();
   const { data: resume } = useResume();
+  // Reminders are extra: without them the rest of the list still helps.
+  const { data: tasks, isPending: tasksPending } = useTasks();
   return (
     <div className="grid gap-6">
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Panel title="What to do next">
-          {jobs && resume !== undefined ? (
-            <NextSteps jobs={jobs} hasResume={!!resume} />
+          {jobs && resume !== undefined && !tasksPending ? (
+            <NextSteps jobs={jobs} hasResume={!!resume} tasks={tasks ?? []} />
           ) : (
             <Skeleton className="h-56" />
           )}

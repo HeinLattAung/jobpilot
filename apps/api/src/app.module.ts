@@ -14,10 +14,12 @@ import { AnalysisModule } from './presentation/analysis/analysis.module';
 import { AuthModule } from './presentation/auth/auth.module';
 import { HealthController } from './presentation/health/health.controller';
 import { InterviewModule } from './presentation/interview/interview.module';
+import { JobSearchModule } from './presentation/job-search/job-search.module';
 import { JobsModule } from './presentation/jobs/jobs.module';
 import { ResumeModule } from './presentation/resume/resume.module';
 import { ResumeReviewModule } from './presentation/resume-review/resume-review.module';
 import { StatsModule } from './presentation/stats/stats.module';
+import { TasksModule } from './presentation/tasks/tasks.module';
 
 @Module({
   imports: [
@@ -37,10 +39,12 @@ import { StatsModule } from './presentation/stats/stats.module';
     AuthModule,
     ResumeModule,
     JobsModule,
+    JobSearchModule,
     AnalysisModule,
     InterviewModule,
     ResumeReviewModule,
     StatsModule,
+    TasksModule,
   ],
   controllers: [HealthController],
   providers: [

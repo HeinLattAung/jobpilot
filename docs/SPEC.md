@@ -80,6 +80,20 @@
 - The user ticks the lines that are true and copies the whole resume with those lines replaced, or copies single lines. The saved resume is never changed.
 - Suggestions are saved per job and marked as outdated after a new resume is saved.
 
+### US-14 Calendar and plans (v2.1)
+- On the job page "Plan" tab: the user adds to-dos (the date is optional) and interviews (date and time), checks them off and deletes them.
+- The Calendar page shows the plans of all jobs in a month, and a list of what comes next. A day can be chosen to see it or add to it.
+- "What to do next" on the dashboard shows interviews in the next 7 days, and to-dos that are late or due by tomorrow.
+- A plan can be opened in Google Calendar or downloaded as an .ics file. No AI and no outside service is used.
+- **Automatic calendar:** a private link (`/calendar/<secret>.ics`) that Google Calendar, Apple Calendar and Outlook follow, so every date with its changes appears there by itself. It can be renewed or turned off, and the demo account cannot turn it on. Google decides how often it looks, usually once or twice a day.
+
+### US-15 Find jobs (v2.1)
+- One search asks Himalayas, Jobicy and Arbeitnow at the same time, by words and country. Their free APIs need no key and allow showing their jobs when the source is named and linked.
+- A result shows its source, place, salary if known, date and full text. "Save" puts it on the board, which starts the analysis as in US-3.
+- Links open the same search on Google, LinkedIn, Indeed and JobsDB or Jobstreet. These sites do not let other apps show their jobs, so nothing is copied from them.
+- **AC:** answers are kept for an hour; one site that is down is named and does not stop the others; all down gives 503 `JOB_SEARCH_UNAVAILABLE`. Nothing about the user is sent to the sites, only the search.
+- A to-do is stored at midnight UTC and means a whole day in every time zone; an interview is an exact moment.
+
 ## 3. Tech Stack
 
 | Layer | Choice |
@@ -264,6 +278,7 @@ model User {
   name             String
   refreshTokenHash String?
   isDemo           Boolean  @default(false)
+  calendarToken    String?  @unique // secret of the private calendar link
   createdAt        DateTime @default(now())
   resumes          Resume[]
   jobs             Job[]
@@ -337,7 +352,7 @@ model StatusChange {
 
 ---
 
-**v2 tables:** `InterviewQuestion` (job, position, kind, text), `InterviewAnswer` (question, text, score, strength, improve, example) `AiUsage` (user, day, count) and `ResumeReview` (job, resume, suggestions). See `schema.prisma`.
+**v2 tables:** `InterviewQuestion` (job, position, kind, text), `InterviewAnswer` (question, text, score, strength, improve, example) `AiUsage` (user, day, count) `ResumeReview` (job, resume, suggestions) and `Task` (job, kind, title, dueAt, done). See `schema.prisma`.
 
 ## 7. API
 
@@ -378,6 +393,14 @@ Base URL from env. JWT access token in `Authorization: Bearer`. All success resp
 | POST | /jobs/:id/interview/:questionId/answers | `{ answer }` | returns the updated question; throttled 10/min |
 | GET | /jobs/:id/resume-review | | suggestions, or `null` before the first time |
 | POST | /jobs/:id/resume-review | | writes new suggestions, replaces the old ones; throttled 5/min |
+| GET | /tasks | | to-dos and interviews of all jobs, by date |
+| POST | /jobs/:id/tasks | `{ kind, title, dueAt }` | at most 50 per job; an interview needs `dueAt` |
+| PATCH | /tasks/:id | `{ title?, dueAt?, done? }` | |
+| DELETE | /tasks/:id | | |
+| GET | /calendar-feed | | `{ path }`, null while turned off |
+| POST, DELETE | /calendar-feed | | make a new private link, or turn it off; not for the demo |
+| GET | /calendar/:secret.ics | | public, a calendar file instead of JSON |
+| GET | /job-search | `?q=&country=` | open jobs from the job sites; 15 per minute |
 | GET | /ai-usage | | `{ used, limit }` for today; over the limit, AI endpoints return 429 `AI_LIMIT_REACHED` |
 
 **Throttling:** global 100 req/min per IP; `/auth/*` 10/min; `/cover-letter` and `POST /analysis` 5/min.

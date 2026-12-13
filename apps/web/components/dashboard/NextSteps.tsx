@@ -1,17 +1,24 @@
 import Link from 'next/link';
-import type { JobCard } from '@jobpilot/shared';
-import { BellRing, ChevronRight, FileText, MessagesSquare, Send } from 'lucide-react';
+import type { JobCard, TaskView } from '@jobpilot/shared';
+import { BellRing, ChevronRight, ListTodo, FileText, MessagesSquare, Send } from 'lucide-react';
 import { nextSteps, type NextStep } from '@/lib/next-steps';
 
 const ICONS: Record<NextStep['kind'], typeof Send> = {
   resume: FileText,
+  task: ListTodo,
   interview: MessagesSquare,
   'follow-up': BellRing,
   apply: Send,
 };
 
-export function NextSteps({ jobs, hasResume }: { jobs: JobCard[]; hasResume: boolean }) {
-  const steps = nextSteps(jobs, hasResume);
+interface NextStepsProps {
+  jobs: JobCard[];
+  hasResume: boolean;
+  tasks: TaskView[];
+}
+
+export function NextSteps({ jobs, hasResume, tasks }: NextStepsProps) {
+  const steps = nextSteps(jobs, hasResume, tasks);
   if (steps.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">

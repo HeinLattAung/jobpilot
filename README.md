@@ -22,6 +22,8 @@ Paste a job description, see how well your resume fits, get an honest cover lett
 - **Cover letters** in two tones and lengths, using only facts from your resume
 - **Kanban board** with drag and drop by mouse, touch or keyboard, and a search box
 - **Follow-up reminders** when an application has had no update for more than 7 days
+- **Calendar** with interviews and to-dos for every job, reminders on the dashboard, and a private link that keeps Google Calendar, Apple Calendar or Outlook up to date
+- **Find jobs** on Himalayas, Jobicy and Arbeitnow with one search, save them with one click, and open the same search on Google, LinkedIn, Indeed or JobsDB
 - **Dashboard** with applications per week, interview rate and the skills you miss most often
 - **Resume** from a PDF or pasted text
 - Notes, status history, dark mode, and a layout that works on a phone

@@ -4,10 +4,12 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/config/app.setup';
 import { FakeAnalyzer, InMemoryAnalysisRepository } from './fakes/analysis.fakes';
+import { InMemoryCalendarFeedRepository } from './fakes/in-memory-calendar-feed.repository';
 import { InMemoryJobRepository } from './fakes/in-memory-job.repository';
 import { InMemoryResumeRepository } from './fakes/in-memory-resume.repository';
 import { InMemoryAiUsageRepository, InMemoryInterviewRepository } from './fakes/interview.fakes';
 import { InMemoryResumeReviewRepository, SUGGESTIONS } from './fakes/resume-review.fakes';
+import { InMemoryTaskRepository } from './fakes/in-memory-task.repository';
 import { InMemoryUserRepository } from './fakes/in-memory-user.repository';
 
 const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
@@ -39,6 +41,12 @@ describe('Jobs (e2e)', () => {
       .useValue(new InMemoryInterviewRepository(jobs))
       .overrideProvider('IResumeReviewRepository')
       .useValue(new InMemoryResumeReviewRepository(jobs))
+      .overrideProvider('ITaskRepository')
+      .useValue(new InMemoryTaskRepository(jobs))
+      .overrideProvider('ICalendarFeedRepository')
+      .useValue(new InMemoryCalendarFeedRepository())
+      .overrideProvider('IJobSources')
+      .useValue([{ name: 'Jobicy', search: async () => [] }])
       .overrideProvider('IAiUsageRepository')
       .useValue(new InMemoryAiUsageRepository())
       .overrideProvider('IAiAnalyzer')
@@ -80,6 +88,50 @@ describe('Jobs (e2e)', () => {
     await call('delete', path).expect(200);
     const gone = await call('get', path).expect(404);
     expect(gone.body).toEqual({ success: false, code: 'JOB_NOT_FOUND', message: 'Job not found' });
+  });
+
+  it('plans to-dos and interviews', async () => {
+    const { body } = await call('post', '/jobs', job).expect(201);
+    const path = `/jobs/${body.data.id}/tasks`;
+    const dueAt = '2026-12-20T03:00:00.000Z';
+    const added = await call('post', path, { kind: 'INTERVIEW', title: ' Call ', dueAt });
+    expect(added.status).toBe(201);
+    expect(added.body.data).toMatchObject({ title: 'Call', dueAt, job: { company: 'Acme' } });
+    const task = `/tasks/${added.body.data.id}`;
+
+    await call('patch', task, { done: true }).expect(200);
+    expect((await call('get', '/tasks').expect(200)).body.data).toEqual([
+      { ...added.body.data, done: true },
+    ]);
+    await call('patch', task, { dueAt: null }).expect(400);
+    await call('patch', task, { title: null }).expect(400);
+    await call('post', path, { kind: 'TODO', title: 'Call' }).expect(400);
+    await call('post', path, { kind: 'TODO', title: 'Call', dueAt: '2026-02-30T00:00Z' }).expect(
+      400,
+    );
+    await call('post', '/jobs/nope/tasks', { kind: 'TODO', title: 'Call', dueAt: null }).expect(
+      404,
+    );
+    await call('delete', task).expect(200);
+    await call('delete', task).expect(404);
+  });
+
+  it('serves the private calendar link without a login', async () => {
+    const { path } = (await call('post', '/calendar-feed').expect(201)).body.data;
+    const open = () => request(app.getHttpServer()).get(path);
+    const file = await open().expect(200);
+    expect(file.headers['content-type']).toContain('text/calendar');
+    expect(file.text).toMatch(/^BEGIN:VCALENDAR\r\n/);
+    await call('delete', '/calendar-feed').expect(200);
+    await open().expect(404);
+    await request(app.getHttpServer()).get('/calendar-feed').expect(401);
+  });
+
+  it('searches the job sites', async () => {
+    const { body } = await call('get', '/job-search?q=react&country=TH').expect(200);
+    expect(body.data).toEqual({ jobs: [], unavailable: [] });
+    await call('get', '/job-search?q=a').expect(400);
+    await call('get', '/job-search?q=react&country=Mars').expect(400);
   });
 
   it('lists, searches and filters', async () => {

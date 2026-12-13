@@ -38,6 +38,11 @@ enum QuestionKind {
   GAP
 }
 
+enum TaskKind {
+  TODO
+  INTERVIEW
+}
+
 model User {
   id                       String    @id @default(cuid())
   email                    String    @unique
@@ -50,6 +55,8 @@ model User {
   isDemo                   Boolean   @default(false)
   /// Only for the demo user: when its sample jobs were last restored.
   demoResetAt              DateTime?
+  /// Part of the private link that calendar apps follow. Null while the link is turned off.
+  calendarToken            String?   @unique
   createdAt                DateTime  @default(now())
   resumes                  Resume[]
   jobs                     Job[]
@@ -89,6 +96,7 @@ model Job {
   history      StatusChange[]
   questions    InterviewQuestion[]
   resumeReview ResumeReview?
+  tasks        Task[]
 
   @@index([userId, status, position])
 }
@@ -174,4 +182,19 @@ model ResumeReview {
   /// ResumeSuggestion[]
   suggestions Json
   createdAt   DateTime @default(now())
+}
+
+/// A to-do or an interview for a job.
+model Task {
+  id        String    @id @default(cuid())
+  jobId     String
+  job       Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  kind      TaskKind
+  title     String
+  /// Midnight UTC for a to-do, which is for a whole day; the exact time for an interview.
+  dueAt     DateTime?
+  done      Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([jobId])
 }

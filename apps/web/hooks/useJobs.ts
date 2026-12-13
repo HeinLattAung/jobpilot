@@ -42,6 +42,7 @@ export function useUpdateJob(id: string) {
     onSuccess: (job) => {
       queryClient.setQueryData(queryKeys.job(id), job);
       void queryClient.invalidateQueries({ queryKey: queryKeys.jobs });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
     },
   });
 }
@@ -54,6 +55,7 @@ export function useDeleteJob(id: string) {
       queryClient.setQueryData<JobCard[]>(queryKeys.jobs, (jobs) =>
         jobs?.filter((job) => job.id !== id),
       );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks });
       void queryClient.invalidateQueries({ queryKey: queryKeys.stats });
     },
   });

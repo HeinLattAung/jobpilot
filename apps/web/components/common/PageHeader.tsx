@@ -3,7 +3,9 @@ import { Glass } from './Glass';
 /** Every page title is rendered in glass letters. */
 const TITLES = {
   Board: 'title-board',
+  Calendar: 'title-calendar',
   Dashboard: 'title-dashboard',
+  'Find jobs': 'title-find-jobs',
   Resume: 'title-resume',
   Settings: 'title-settings',
   'Add job': 'title-add-job',

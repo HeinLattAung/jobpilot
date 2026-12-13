@@ -29,3 +29,7 @@ export const QuestionKind = {
   GAP: 'GAP',
 } as const;
 export type QuestionKind = (typeof QuestionKind)[keyof typeof QuestionKind];
+
+/** A TODO belongs to a whole day, or to no day; an INTERVIEW always has an exact time. */
+export const TaskKind = { TODO: 'TODO', INTERVIEW: 'INTERVIEW' } as const;
+export type TaskKind = (typeof TaskKind)[keyof typeof TaskKind];
