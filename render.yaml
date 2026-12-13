@@ -1,0 +1,36 @@
+# Render blueprint for the API (free plan). Render asks for the `sync: false` values.
+services:
+  - type: web
+    name: jobpilot-api
+    runtime: node
+    plan: free
+    region: singapore
+    # --prod=false: the build needs dev dependencies, which NODE_ENV=production would skip.
+    buildCommand: >-
+      pnpm install --frozen-lockfile --prod=false &&
+      pnpm --filter @jobpilot/shared build &&
+      pnpm --filter api db:deploy &&
+      pnpm --filter api build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: WEB_ORIGIN
+        sync: false
