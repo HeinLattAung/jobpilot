@@ -27,7 +27,7 @@ export const envSchema = z
     JWT_REFRESH_SECRET: jwtSecret('JWT_REFRESH_SECRET'),
     AI_PROVIDER: z.enum(['gemini', 'groq']).default('gemini'),
     GEMINI_API_KEY: z.string().optional(),
-    GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
+    GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
     GROQ_API_KEY: z.string().optional(),
     GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
   })

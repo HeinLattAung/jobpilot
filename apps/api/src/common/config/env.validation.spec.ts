@@ -14,7 +14,7 @@ describe('validateEnv', () => {
     expect(env.PORT).toBe(4000);
     expect(env.WEB_ORIGIN).toBe('http://localhost:3000');
     expect(env.AI_PROVIDER).toBe('gemini');
-    expect(env.GEMINI_MODEL).toBe('gemini-3.8-flash');
+    expect(env.GEMINI_MODEL).toBe('gemini-3.5-flash-lite');
   });
 
   it('coerces PORT from a string', () => {
