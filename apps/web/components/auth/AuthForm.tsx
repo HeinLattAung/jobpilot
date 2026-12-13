@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, registerSchema, type RegisterInput } from '@jobpilot/shared';
 import { useForm } from 'react-hook-form';
 import { DemoButton } from '@/components/auth/DemoButton';
+import { PasswordInput } from '@/components/auth/PasswordInput';
 import { FormField } from '@/components/common/FormField';
 import { SubmitButton } from '@/components/common/SubmitButton';
 import { Input } from '@/components/ui/input';
@@ -66,9 +67,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           error={errors.password?.message}
         >
           {(props) => (
-            <Input
+            <PasswordInput
               {...props}
-              type="password"
               autoComplete={isRegister ? 'new-password' : 'current-password'}
               {...form.register('password')}
             />
