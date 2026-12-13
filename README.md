@@ -4,10 +4,9 @@
 
 Paste a job description, see how well your resume fits, get an honest cover letter, and track every application on a board.
 
-<!-- After deploying, add the links here:
-**Live demo:** https://YOUR-APP.vercel.app (click "Try demo", no account needed)
-**API docs:** https://YOUR-API.onrender.com/docs
--->
+**Live demo:** https://jobpilot-lemon-seven.vercel.app (click "Try demo", no account needed)
+
+**API docs:** https://jobpilot-api-v9ke.onrender.com/docs
 
 ![Kanban board with five columns of job cards](docs/screenshots/board.png)
 
