@@ -17,6 +17,7 @@ Paste a job description, see how well your resume fits, get an honest cover lett
 ## Features
 
 - **AI match score**: required skills, what matches, what is missing, and three tips for each job
+- **Interview practice** with questions from the job and your resume, a score for each answer and a better way to say it
 - **Cover letters** in two tones and lengths, using only facts from your resume
 - **Kanban board** with drag and drop by mouse, touch or keyboard, and a search box
 - **Follow-up reminders** when an application has had no update for more than 7 days
@@ -98,6 +99,7 @@ Redis and an AI key are optional locally. Without Redis, analyses run inside the
 | `REDIS_URL` | API | Upstash, starts with `rediss://`. Required in production |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | API | Two different random values, 32 characters or more |
 | `AI_PROVIDER` | API | `gemini` (default) or `groq` |
+| `AI_DAILY_LIMIT`, `AI_DEMO_DAILY_LIMIT` | API | AI requests per day for each user (40) and for the shared demo (80) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | API | Key from [Google AI Studio](https://aistudio.google.com/apikey) |
 | `GROQ_API_KEY`, `GROQ_MODEL` | API | Only when `AI_PROVIDER=groq` |
 | `WEB_ORIGIN` | API | Address of the web app, for CORS. Separate several with commas |

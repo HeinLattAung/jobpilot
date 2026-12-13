@@ -1,11 +1,17 @@
-import type { CoverLetterOptions } from '@jobpilot/shared';
+import type { AnswerFeedback, CoverLetterOptions } from '@jobpilot/shared';
 import type { Analysis, AnalysisResult } from '../../src/core/domain/entities/analysis';
-import type { CoverLetterInput, IAiAnalyzer } from '../../src/core/domain/ports/ai-analyzer.port';
+import type { NewQuestion } from '../../src/core/domain/entities/interview';
+import type {
+  AnswerInput,
+  CoverLetterInput,
+  IAiAnalyzer,
+} from '../../src/core/domain/ports/ai-analyzer.port';
 import type { IAnalysisQueue } from '../../src/core/domain/ports/analysis-queue.port';
 import type {
   IAnalysisRepository,
   JobForAnalysis,
 } from '../../src/core/domain/repositories/analysis.repository';
+import { FEEDBACK, QUESTIONS } from './interview.fakes';
 import type { InMemoryJobRepository } from './in-memory-job.repository';
 
 export const ANALYSIS_RESULT: AnalysisResult = {
@@ -23,6 +29,7 @@ export class FakeAnalyzer implements IAiAnalyzer {
   errors: Error[] = [];
   analyzed: { resumeText: string; jobDescription: string }[] = [];
   letters: CoverLetterInput[] = [];
+  reviewed: AnswerInput[] = [];
 
   async analyze(resumeText: string, jobDescription: string): Promise<AnalysisResult> {
     const error = this.errors.shift();
@@ -36,6 +43,19 @@ export class FakeAnalyzer implements IAiAnalyzer {
     if (error) throw error;
     this.letters.push(input);
     return `Letter for ${input.company}`;
+  }
+
+  async interviewQuestions(): Promise<NewQuestion[]> {
+    const error = this.errors.shift();
+    if (error) throw error;
+    return QUESTIONS;
+  }
+
+  async reviewAnswer(input: AnswerInput): Promise<AnswerFeedback> {
+    const error = this.errors.shift();
+    if (error) throw error;
+    this.reviewed.push(input);
+    return FEEDBACK;
   }
 }
 

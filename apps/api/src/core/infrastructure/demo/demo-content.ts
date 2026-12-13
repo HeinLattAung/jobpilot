@@ -50,6 +50,7 @@ interface SeedJob {
   missing: string[];
   tips: [string, string, string];
   letter?: { tone: Tone; length: Length; text: string };
+  questions?: Omit<Prisma.InterviewQuestionCreateWithoutJobInput, 'position'>[];
 }
 
 const JOBS: SeedJob[] = [
@@ -104,6 +105,55 @@ Could we find time for a short call? I would be happy to walk you through the bo
 Kind regards,
 Demo User`,
     },
+    questions: [
+      {
+        kind: 'EXPERIENCE',
+        text: 'Tell me about the booking platform you worked on. What was your part in it?',
+        answers: {
+          create: [
+            {
+              text: 'I made the API for a booking platform with NestJS and it worked well.',
+              score: 5,
+              strength:
+                'You name a real project that is close to what we build, and the main tool.',
+              improve:
+                'Say what the API had to do and one decision you made. "It worked well" does not show your part.',
+              example:
+                'At Brightleaf Studio I designed the REST APIs for a booking platform. I used NestJS with PostgreSQL and Prisma, so my part went from the database schema to the endpoints. I also moved slow report generation to a background queue with Redis and BullMQ. I write unit and end-to-end tests with Jest and Playwright, and they run in GitHub Actions. Your scheduling software interests me because booking problems are close to it.',
+              createdAt: daysAgo(2),
+            },
+          ],
+        },
+      },
+      {
+        kind: 'EXPERIENCE',
+        text: 'You moved slow reports to a background queue. Why, and how did you do it?',
+      },
+      {
+        kind: 'EXPERIENCE',
+        text: 'How do you decide what to test with Jest and what to test with Playwright?',
+      },
+      {
+        kind: 'TECHNICAL',
+        text: 'How would you add a required column to a large PostgreSQL table without downtime?',
+      },
+      {
+        kind: 'TECHNICAL',
+        text: 'Two people book the same time slot at the same moment. How do you stop a double booking?',
+      },
+      {
+        kind: 'TECHNICAL',
+        text: 'When would you use a server component and when a client component in Next.js?',
+      },
+      {
+        kind: 'GAP',
+        text: 'You have not worked in healthcare yet. How would you learn what a clinic needs?',
+      },
+      {
+        kind: 'GAP',
+        text: 'Your resume says Docker basics. What can you do with it today, and what is missing?',
+      },
+    ],
   },
   {
     company: 'Harbor Pay',
@@ -389,6 +439,9 @@ function toJob(job: SeedJob, position: number): Prisma.JobCreateWithoutUserInput
         to,
         changedAt: daysAgo(days),
       })),
+    },
+    questions: {
+      create: job.questions?.map((question, position) => ({ ...question, position })),
     },
     analysis: {
       create: {

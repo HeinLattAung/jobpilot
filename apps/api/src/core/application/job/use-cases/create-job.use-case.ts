@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { JobStatus, type CreateJobInput, type JobDetail } from '@jobpilot/shared';
 import {
+  AppException,
   AppForbiddenException,
   AppUnauthorizedException,
 } from '../../../../common/errors/app.exception';
@@ -45,7 +46,15 @@ export class CreateJobUseCase {
       appliedAt: status === JobStatus.APPLIED ? new Date() : null,
     });
     if (!(await this.resumes.findActive(userId))) return toJobDetail(job);
-    const analysis = await this.requestAnalysis.execute(userId, job.id);
-    return toJobDetail({ ...job, analysis });
+    try {
+      const analysis = await this.requestAnalysis.execute(userId, job.id);
+      return toJobDetail({ ...job, analysis });
+    } catch (error) {
+      // The job is saved and can be analyzed tomorrow.
+      if (error instanceof AppException && error.code === ErrorCode.AI_LIMIT_REACHED) {
+        return toJobDetail(job);
+      }
+      throw error;
+    }
   }
 }

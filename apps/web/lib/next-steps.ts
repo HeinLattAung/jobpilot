@@ -23,9 +23,10 @@ export function nextSteps(jobs: JobCard[], hasResume: boolean): NextStep[] {
 
   const interviews = jobs
     .filter((job) => job.status === JobStatus.INTERVIEW)
-    .map((job) =>
-      forJob(job, 'interview', `Prepare for ${job.company}`, `${job.title}, interview stage`),
-    );
+    .map((job) => ({
+      ...forJob(job, 'interview', `Prepare for ${job.company}`, `${job.title}, practice questions`),
+      href: `/jobs/${job.id}?tab=interview`,
+    }));
   const followUps = jobs
     .map((job) => ({ job, days: followUpDays(job) }))
     .filter((entry): entry is { job: JobCard; days: number } => entry.days !== null)

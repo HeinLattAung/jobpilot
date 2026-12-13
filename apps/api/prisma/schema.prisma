@@ -32,6 +32,12 @@ enum Length {
   MEDIUM
 }
 
+enum QuestionKind {
+  EXPERIENCE
+  TECHNICAL
+  GAP
+}
+
 model User {
   id                       String    @id @default(cuid())
   email                    String    @unique
@@ -47,6 +53,7 @@ model User {
   createdAt                DateTime  @default(now())
   resumes                  Resume[]
   jobs                     Job[]
+  aiUsage                  AiUsage[]
 }
 
 model Resume {
@@ -62,24 +69,25 @@ model Resume {
 }
 
 model Job {
-  id          String         @id @default(cuid())
+  id          String              @id @default(cuid())
   userId      String
-  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   company     String
   title       String
   url         String?
   location    String?
   salary      String?
   description String
-  status      JobStatus      @default(SAVED)
+  status      JobStatus           @default(SAVED)
   /// Fractional ordering inside a board column.
-  position    Float          @default(0)
+  position    Float               @default(0)
   notes       String?
   appliedAt   DateTime?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
   analysis    Analysis?
   history     StatusChange[]
+  questions   InterviewQuestion[]
 
   @@index([userId, status, position])
 }
@@ -114,4 +122,43 @@ model StatusChange {
   changedAt DateTime   @default(now())
 
   @@index([jobId])
+}
+
+model InterviewQuestion {
+  id        String            @id @default(cuid())
+  jobId     String
+  job       Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  position  Int
+  kind      QuestionKind
+  text      String
+  createdAt DateTime          @default(now())
+  answers   InterviewAnswer[]
+
+  @@index([jobId, position])
+}
+
+/// One practice attempt with the AI's feedback. Trying again adds a row.
+model InterviewAnswer {
+  id         String            @id @default(cuid())
+  questionId String
+  question   InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String
+  /// 1 to 10.
+  score      Int
+  strength   String
+  improve    String
+  example    String
+  createdAt  DateTime          @default(now())
+
+  @@index([questionId, createdAt])
+}
+
+/// AI requests per user and day (UTC), for the daily limit.
+model AiUsage {
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day    DateTime @db.Date
+  count  Int      @default(0)
+
+  @@id([userId, day])
 }

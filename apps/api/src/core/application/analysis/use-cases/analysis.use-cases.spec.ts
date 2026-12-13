@@ -6,6 +6,7 @@ import {
   InMemoryAnalysisRepository,
 } from '../../../../../test/fakes/analysis.fakes';
 import { InMemoryJobRepository } from '../../../../../test/fakes/in-memory-job.repository';
+import { makeQuota } from '../../../../../test/fakes/interview.fakes';
 import { InMemoryResumeRepository } from '../../../../../test/fakes/in-memory-resume.repository';
 import { AiError } from '../../../domain/errors/ai.error';
 import { GenerateCoverLetterUseCase } from './generate-cover-letter.use-case';
@@ -21,6 +22,7 @@ async function setup({ resume = true } = {}) {
   const analyses = new InMemoryAnalysisRepository(jobs);
   const queue = new FakeQueue();
   const ai = new FakeAnalyzer();
+  const quota = await makeQuota();
   if (resume) await resumes.createActive({ userId: 'u1', fileName: null, text: 'my resume' });
   const job = await jobs.create({
     userId: 'u1',
@@ -36,12 +38,13 @@ async function setup({ resume = true } = {}) {
   return {
     queue,
     ai,
+    quota,
     analyses,
     jobId: job.id,
-    request: new RequestAnalysisUseCase(analyses, resumes, queue),
-    process: new ProcessAnalysisUseCase(analyses, resumes, ai),
+    request: new RequestAnalysisUseCase(analyses, resumes, queue, quota),
+    process: new ProcessAnalysisUseCase(analyses, resumes, ai, quota),
     get: new GetAnalysisUseCase(analyses),
-    letter: new GenerateCoverLetterUseCase(analyses, resumes, ai),
+    letter: new GenerateCoverLetterUseCase(analyses, resumes, ai, quota),
   };
 }
 
@@ -62,10 +65,11 @@ describe('RequestAnalysisUseCase', () => {
   });
 
   it('saves a retryable failure when the queue is down', async () => {
-    const { request, queue, get, jobId } = await setup();
+    const { request, queue, get, quota, jobId } = await setup();
     queue.error = new Error('redis down');
     await expect(request.execute('u1', jobId)).resolves.toMatchObject({ status: 'FAILED' });
     await expect(get.execute('u1', jobId)).resolves.toMatchObject({ status: 'FAILED' });
+    await expect(quota.get('u1')).resolves.toMatchObject({ used: 0 });
   });
 
   it('keeps the earlier result while analyzing again', async () => {
@@ -87,14 +91,15 @@ describe('ProcessAnalysisUseCase', () => {
   };
 
   it('analyzes the active resume and saves the result', async () => {
-    const { process, ai, id, view } = await started();
+    const { process, ai, id, view, quota } = await started();
     await process.execute(id, false);
     expect(ai.analyzed).toEqual([{ resumeText: 'my resume', jobDescription: 'the job' }]);
     await expect(view()).resolves.toMatchObject({ status: 'DONE', ...ANALYSIS_RESULT });
+    await expect(quota.get('u1')).resolves.toMatchObject({ used: 1 });
   });
 
   it('throws so the queue retries, then saves the failure on the last attempt', async () => {
-    const { process, ai, id, view, analyses } = await started();
+    const { process, ai, id, view, analyses, quota } = await started();
     const busy = () => new AiError('RATE_LIMITED', 'Busy');
     ai.errors = [busy(), busy()];
     await expect(process.execute(id, false)).rejects.toThrow('Busy');
@@ -102,6 +107,7 @@ describe('ProcessAnalysisUseCase', () => {
     await process.execute(id, true);
     await expect(view()).resolves.toMatchObject({ status: 'FAILED', error: 'Busy' });
     expect(analyses.attempts).toBe(2);
+    await expect(quota.get('u1')).resolves.toMatchObject({ used: 0 });
   });
 
   it('does not retry a rejected request', async () => {

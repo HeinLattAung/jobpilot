@@ -6,6 +6,7 @@ import { configureApp } from '../src/common/config/app.setup';
 import { FakeAnalyzer, InMemoryAnalysisRepository } from './fakes/analysis.fakes';
 import { InMemoryJobRepository } from './fakes/in-memory-job.repository';
 import { InMemoryResumeRepository } from './fakes/in-memory-resume.repository';
+import { InMemoryAiUsageRepository, InMemoryInterviewRepository } from './fakes/interview.fakes';
 import { InMemoryUserRepository } from './fakes/in-memory-user.repository';
 
 const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
@@ -33,6 +34,10 @@ describe('Jobs (e2e)', () => {
       .useValue(new InMemoryResumeRepository())
       .overrideProvider('IAnalysisRepository')
       .useValue(new InMemoryAnalysisRepository(jobs))
+      .overrideProvider('IInterviewRepository')
+      .useValue(new InMemoryInterviewRepository(jobs))
+      .overrideProvider('IAiUsageRepository')
+      .useValue(new InMemoryAiUsageRepository())
       .overrideProvider('IAiAnalyzer')
       .useValue(new FakeAnalyzer())
       .compile();
@@ -127,6 +132,24 @@ describe('Jobs (e2e)', () => {
     for (let i = 0; i < 5; i++) await call('post', `${path}/analysis`).expect(202);
     const limited = await call('post', `${path}/analysis`).expect(429);
     expect(limited.body.code).toBe('RATE_LIMITED');
+  });
+
+  it('practices for an interview', async () => {
+    await call('post', '/resumes/text', { text: 'React developer. '.repeat(20) }).expect(201);
+    const created = await call('post', '/jobs', job).expect(201);
+    const path = `/jobs/${created.body.data.id}/interview`;
+    expect((await call('get', path).expect(200)).body.data).toEqual([]);
+
+    const { body } = await call('post', path).expect(200);
+    const answers = `${path}/${body.data[0].id}/answers`;
+    await call('post', answers, { answer: ' short ' }).expect(400);
+    const reviewed = await call('post', answers, { answer: 'I built a board with React.' });
+    expect(reviewed.status).toBe(201);
+    expect(reviewed.body.data.answers).toMatchObject([
+      { answer: 'I built a board with React.', score: 7 },
+    ]);
+    const usage = await call('get', '/ai-usage').expect(200);
+    expect(usage.body.data).toEqual({ used: 3, limit: 40 });
   });
 
   it('asks for a resume before analyzing', async () => {

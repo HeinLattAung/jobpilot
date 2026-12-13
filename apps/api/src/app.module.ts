@@ -13,6 +13,7 @@ import { PrismaModule } from './core/infrastructure/prisma/prisma.module';
 import { AnalysisModule } from './presentation/analysis/analysis.module';
 import { AuthModule } from './presentation/auth/auth.module';
 import { HealthController } from './presentation/health/health.controller';
+import { InterviewModule } from './presentation/interview/interview.module';
 import { JobsModule } from './presentation/jobs/jobs.module';
 import { ResumeModule } from './presentation/resume/resume.module';
 import { StatsModule } from './presentation/stats/stats.module';
@@ -36,6 +37,7 @@ import { StatsModule } from './presentation/stats/stats.module';
     ResumeModule,
     JobsModule,
     AnalysisModule,
+    InterviewModule,
     StatsModule,
   ],
   controllers: [HealthController],

@@ -30,6 +30,9 @@ export const envSchema = z
     GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
     GROQ_API_KEY: z.string().optional(),
     GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
+    /** AI requests per user and day. All demo visitors share one, larger limit. */
+    AI_DAILY_LIMIT: z.coerce.number().int().positive().default(40),
+    AI_DEMO_DAILY_LIMIT: z.coerce.number().int().positive().default(80),
   })
   .refine((env) => env.JWT_ACCESS_SECRET !== env.JWT_REFRESH_SECRET, {
     path: ['JWT_REFRESH_SECRET'],

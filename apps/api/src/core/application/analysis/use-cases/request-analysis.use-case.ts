@@ -5,6 +5,7 @@ import type { Analysis } from '../../../domain/entities/analysis';
 import type { IAnalysisQueue } from '../../../domain/ports/analysis-queue.port';
 import type { IAnalysisRepository } from '../../../domain/repositories/analysis.repository';
 import type { IResumeRepository } from '../../../domain/repositories/resume.repository';
+import { AiQuotaService } from '../../ai-quota/ai-quota.service';
 import { jobNotFound } from '../../job/job-view';
 
 /** Queues an analysis: the first one, a retry after a failure, or a re-run with a new resume. */
@@ -16,6 +17,7 @@ export class RequestAnalysisUseCase {
     @Inject('IAnalysisRepository') private readonly analyses: IAnalysisRepository,
     @Inject('IResumeRepository') private readonly resumes: IResumeRepository,
     @Inject('IAnalysisQueue') private readonly queue: IAnalysisQueue,
+    private readonly quota: AiQuotaService,
   ) {}
 
   async execute(userId: string, jobId: string): Promise<Analysis> {
@@ -27,6 +29,7 @@ export class RequestAnalysisUseCase {
       );
     }
 
+    await this.quota.spend(userId);
     const analysis = await this.analyses.request(jobId);
     try {
       await this.queue.enqueue(analysis.id);
@@ -36,6 +39,7 @@ export class RequestAnalysisUseCase {
       this.logger.error('Could not queue the analysis', error);
       const message = 'Could not start the analysis, please try again';
       await this.analyses.fail(analysis.id, message);
+      await this.quota.refund(userId);
       return { ...analysis, status: 'FAILED', error: message };
     }
   }

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormField } from '@/components/common/FormField';
 import { PageHeader } from '@/components/common/PageHeader';
+import { AiUsageNote } from '@/components/interview/AiUsageNote';
 import { SubmitButton } from '@/components/common/SubmitButton';
 import { Input } from '@/components/ui/input';
 import { api, errorMessage } from '@/lib/api-client';
@@ -27,10 +28,24 @@ export function SettingsPage() {
       ) : (
         <>
           <ProfileForm user={user} />
+          <AiRequests />
           <DeleteAccount />
         </>
       )}
     </div>
+  );
+}
+
+function AiRequests() {
+  return (
+    <section className="bg-card grid gap-2 rounded-2xl border p-4 md:p-6">
+      <h2 className="font-semibold">AI requests</h2>
+      <AiUsageNote />
+      <p className="text-muted-foreground text-sm">
+        Match scores, cover letters, interview questions and feedback each use one. The limit is
+        renewed at midnight UTC.
+      </p>
+    </section>
   );
 }
 
@@ -86,7 +101,7 @@ function DeleteAccount() {
     <section className="bg-card grid gap-4 rounded-2xl border p-4 md:p-6">
       <h2 className="font-semibold">Delete account</h2>
       <p className="text-muted-foreground text-sm">
-        Deletes your account, resumes, jobs, analyses and cover letters for good.
+        Deletes your account, resumes, jobs, cover letters and interview practice for good.
       </p>
       <SubmitButton
         type="button"

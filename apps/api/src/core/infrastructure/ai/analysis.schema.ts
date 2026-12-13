@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AnalysisResult } from '../../domain/entities/analysis';
+import { parseJson } from './parse-json';
 
 const SKILL_MAX_CHARS = 60;
 const TIP_MAX_CHARS = 300;
@@ -38,17 +39,5 @@ const analysisSchema = z
 
 /** Parses and cleans the model's answer. Throws an Error that says what was wrong with it. */
 export function parseAnalysis(text: string): AnalysisResult {
-  let json: unknown;
-  try {
-    json = JSON.parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
-  } catch {
-    throw new Error('it was not valid JSON');
-  }
-  const result = analysisSchema.safeParse(json);
-  if (!result.success) {
-    throw new Error(
-      result.error.issues.map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`).join('; '),
-    );
-  }
-  return result.data;
+  return parseJson(text, analysisSchema);
 }

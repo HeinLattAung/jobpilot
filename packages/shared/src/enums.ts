@@ -21,3 +21,11 @@ export type Tone = (typeof Tone)[keyof typeof Tone];
 
 export const Length = { SHORT: 'SHORT', MEDIUM: 'MEDIUM' } as const;
 export type Length = (typeof Length)[keyof typeof Length];
+
+/** EXPERIENCE asks about the resume, TECHNICAL about the job's skills, GAP about a missing skill. */
+export const QuestionKind = {
+  EXPERIENCE: 'EXPERIENCE',
+  TECHNICAL: 'TECHNICAL',
+  GAP: 'GAP',
+} as const;
+export type QuestionKind = (typeof QuestionKind)[keyof typeof QuestionKind];

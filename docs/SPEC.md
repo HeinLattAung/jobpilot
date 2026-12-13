@@ -64,6 +64,16 @@
 
 ---
 
+### US-11 Interview practice (v2)
+- On the job page "Interview" tab: the AI writes 8 questions from the job and the active resume (experience, technical, skills to learn).
+- The user types an answer (20-3000 characters) and gets a score from 1 to 10, what works, what to change, and a better version that uses only facts from the resume or the answer. Missing facts become [placeholders].
+- Every attempt is saved. "New questions" replaces the questions and their answers, after a confirmation.
+
+### US-12 Daily AI limit (v2)
+- Each user has a number of AI requests per day (UTC), because everyone shares one free AI plan. Demo visitors share one limit.
+- Analyses, cover letters, interview questions and answer feedback each count as one. Failed requests do not count.
+- At the limit, jobs can still be added; they are saved without an analysis.
+
 ## 3. Tech Stack
 
 | Layer | Choice |
@@ -321,6 +331,8 @@ model StatusChange {
 
 ---
 
+**v2 tables:** `InterviewQuestion` (job, position, kind, text), `InterviewAnswer` (question, text, score, strength, improve, example) and `AiUsage` (user, day, count). See `schema.prisma`.
+
 ## 7. API
 
 Base URL from env. JWT access token in `Authorization: Bearer`. All success responses: `{ success: true, message, data }`. Errors: `{ success: false, code, message }`.
@@ -351,6 +363,14 @@ Base URL from env. JWT access token in `Authorization: Bearer`. All success resp
 **Token lifetimes:** access 15 min, refresh 7 days (stored hashed with bcrypt on the user; rotated on every refresh). Web stores tokens in memory + refresh token in `localStorage` (acceptable for a portfolio; note the trade-off in README).
 
 **Error codes** (`common/errors/error-codes.ts`): `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `UNAUTHORIZED`, `JOB_NOT_FOUND`, `NO_ACTIVE_RESUME`, `RESUME_TOO_SHORT`, `INVALID_FILE`, `ANALYSIS_NOT_FOUND`, `AI_UNAVAILABLE`, `RATE_LIMITED`, `VALIDATION_ERROR`.
+
+**v2 endpoints**
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | /jobs/:id/interview | | questions with all answers, newest first |
+| POST | /jobs/:id/interview | | writes new questions, replaces the old ones; throttled 5/min |
+| POST | /jobs/:id/interview/:questionId/answers | `{ answer }` | returns the updated question; throttled 10/min |
+| GET | /ai-usage | | `{ used, limit }` for today; over the limit, AI endpoints return 429 `AI_LIMIT_REACHED` |
 
 **Throttling:** global 100 req/min per IP; `/auth/*` 10/min; `/cover-letter` and `POST /analysis` 5/min.
 
@@ -487,7 +507,7 @@ Bangkok · ฿45k · link ↗
 │      82%      │  Missing ⚠️  Go  Kubernetes
 │  match score  │  Tips: 1) … 2) … 3) …           [Re-analyze]
 └───────────────┘
-[ Description | Cover letter | Notes | History ]
+[ Description | Cover letter | Interview | Notes | History ]
 ```
 
 **Dashboard:** 4 stat cards row → weekly bar chart (8 weeks) → "Top missing skills — learn next" list with counts.
@@ -509,6 +529,8 @@ JWT_REFRESH_SECRET=change-me-too
 AI_PROVIDER=gemini
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
+AI_DAILY_LIMIT=40
+AI_DEMO_DAILY_LIMIT=80
 GROQ_API_KEY=
 GROQ_MODEL=llama-3.3-70b-versatile
 WEB_ORIGIN=http://localhost:3000

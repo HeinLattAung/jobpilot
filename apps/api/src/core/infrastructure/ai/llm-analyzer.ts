@@ -1,11 +1,31 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { AnswerFeedback } from '@jobpilot/shared';
 import type { AnalysisResult } from '../../domain/entities/analysis';
+import type { NewQuestion } from '../../domain/entities/interview';
 import { AiError } from '../../domain/errors/ai.error';
-import type { CoverLetterInput, IAiAnalyzer } from '../../domain/ports/ai-analyzer.port';
+import type {
+  AnswerInput,
+  CoverLetterInput,
+  IAiAnalyzer,
+  InterviewInput,
+} from '../../domain/ports/ai-analyzer.port';
 import { parseAnalysis } from './analysis.schema';
-import { buildAnalysisPrompt, buildCoverLetterPrompt, buildJsonRepairPrompt } from './prompts';
+import { parseFeedback, parseQuestions } from './interview.schema';
+import {
+  buildAnalysisPrompt,
+  buildCoverLetterPrompt,
+  buildJsonRepairPrompt,
+  buildQuestionsPrompt,
+  buildReviewPrompt,
+} from './prompts';
 
 /** SPEC US-6: a cover letter request must finish within 30 seconds. */
 export const AI_TIMEOUT_MS = 30_000;
+
+/** Free models often refuse a request for a moment, and accept the same one a second later. */
+const RETRY_PAUSES_MS = [1_000, 2_500];
+/** No retry after a slow failure, because someone is waiting for the answer. */
+const RETRY_WINDOW_MS = 10_000;
 
 /** Prompts, validation and error handling shared by all providers; adapters only make the call. */
 export abstract class LlmAnalyzer implements IAiAnalyzer {
@@ -14,20 +34,16 @@ export abstract class LlmAnalyzer implements IAiAnalyzer {
   /** Sends one prompt and returns the answer, or throws the provider's own error. */
   protected abstract complete(prompt: string, format: 'json' | 'text'): Promise<string>;
 
-  async analyze(resumeText: string, jobDescription: string): Promise<AnalysisResult> {
-    const prompt = buildAnalysisPrompt(resumeText, jobDescription);
-    try {
-      return parseAnalysis(await this.ask(prompt, 'json'));
-    } catch (error) {
-      if (error instanceof AiError) throw error;
-      const repair = buildJsonRepairPrompt(prompt, (error as Error).message);
-      const answer = await this.ask(repair, 'json');
-      try {
-        return parseAnalysis(answer);
-      } catch (cause) {
-        throw new AiError('BAD_OUTPUT', 'The AI returned an unusable answer', { cause });
-      }
-    }
+  analyze(resumeText: string, jobDescription: string): Promise<AnalysisResult> {
+    return this.askJson(buildAnalysisPrompt(resumeText, jobDescription), parseAnalysis);
+  }
+
+  interviewQuestions(input: InterviewInput): Promise<NewQuestion[]> {
+    return this.askJson(buildQuestionsPrompt(input), parseQuestions);
+  }
+
+  reviewAnswer(input: AnswerInput): Promise<AnswerFeedback> {
+    return this.askJson(buildReviewPrompt(input), parseFeedback);
   }
 
   async coverLetter(input: CoverLetterInput): Promise<string> {
@@ -36,13 +52,44 @@ export abstract class LlmAnalyzer implements IAiAnalyzer {
     return letter;
   }
 
-  private async ask(prompt: string, format: 'json' | 'text'): Promise<string> {
+  /** Asks once more when the answer does not have the right shape. */
+  private async askJson<T>(prompt: string, parse: (text: string) => T): Promise<T> {
+    const first = await this.ask(prompt, 'json');
+    let problem: string;
     try {
-      return await this.complete(prompt, format);
+      return parse(first);
     } catch (error) {
-      throw error instanceof AiError ? error : toAiError(error);
+      problem = (error as Error).message;
+    }
+    const second = await this.ask(buildJsonRepairPrompt(prompt, problem), 'json');
+    try {
+      return parse(second);
+    } catch (cause) {
+      throw new AiError('BAD_OUTPUT', 'The AI returned an unusable answer', { cause });
     }
   }
+
+  private async ask(prompt: string, format: 'json' | 'text'): Promise<string> {
+    const start = Date.now();
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.complete(prompt, format);
+      } catch (error) {
+        const pause = RETRY_PAUSES_MS[attempt];
+        const retry = isOverloaded(error) && Date.now() - start < RETRY_WINDOW_MS;
+        if (pause === undefined || !retry) {
+          throw error instanceof AiError ? error : toAiError(error);
+        }
+        await sleep(pause);
+      }
+    }
+  }
+}
+
+/** A 5xx from the provider. Timeouts have no status and are not repeated. */
+function isOverloaded(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && status >= 500;
 }
 
 /** Both SDKs put the HTTP status on `status`; network errors and timeouts have none. */
@@ -55,5 +102,9 @@ export function toAiError(error: unknown): AiError {
   if (typeof status === 'number' && status >= 400 && status < 500 && status !== 408) {
     return new AiError('REJECTED', 'The AI service rejected the request', options);
   }
-  return new AiError('UNAVAILABLE', 'The AI service is not available right now', options);
+  return new AiError(
+    'UNAVAILABLE',
+    'The AI service is overloaded or offline, try again in a minute',
+    options,
+  );
 }

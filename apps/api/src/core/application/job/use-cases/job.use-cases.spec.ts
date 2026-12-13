@@ -2,6 +2,7 @@ import type { CreateJobInput } from '@jobpilot/shared';
 import { InMemoryJobRepository } from '../../../../../test/fakes/in-memory-job.repository';
 import { FakeQueue, InMemoryAnalysisRepository } from '../../../../../test/fakes/analysis.fakes';
 import { InMemoryResumeRepository } from '../../../../../test/fakes/in-memory-resume.repository';
+import { makeQuota } from '../../../../../test/fakes/interview.fakes';
 import { InMemoryUserRepository } from '../../../../../test/fakes/in-memory-user.repository';
 import { RequestAnalysisUseCase } from '../../analysis/use-cases/request-analysis.use-case';
 import { CreateJobUseCase } from './create-job.use-case';
@@ -14,12 +15,18 @@ import { UpdateJobUseCase } from './update-job.use-case';
 const input: CreateJobInput = { company: 'Acme', title: 'Dev', description: 'd'.repeat(100) };
 const notFound = { code: 'JOB_NOT_FOUND', status: 404 };
 
-function setup() {
+async function setup({ aiLimit = 100 } = {}) {
   const jobs = new InMemoryJobRepository();
   const resumes = new InMemoryResumeRepository();
   const users = new InMemoryUserRepository();
   const queue = new FakeQueue();
-  const request = new RequestAnalysisUseCase(new InMemoryAnalysisRepository(jobs), resumes, queue);
+  const quota = await makeQuota({ limit: aiLimit });
+  const request = new RequestAnalysisUseCase(
+    new InMemoryAnalysisRepository(jobs),
+    resumes,
+    queue,
+    quota,
+  );
   const create = new CreateJobUseCase(jobs, resumes, users, request);
   const addUser = (id: string, isDemo = false) =>
     users.create({ id, name: id, email: `${id}@example.com`, passwordHash: 'x', isDemo });
@@ -42,14 +49,14 @@ function setup() {
 
 describe('CreateJobUseCase', () => {
   it('saves to SAVED by default, with a first history entry and no applied date', async () => {
-    const job = await setup().add();
+    const job = await (await setup()).add();
     expect(job).toMatchObject({ status: 'SAVED', appliedAt: null, url: null, analysis: null });
     expect(job.history).toMatchObject([{ from: null, to: 'SAVED' }]);
     expect(job).not.toHaveProperty('userId');
   });
 
   it('queues an analysis only when there is an active resume', async () => {
-    const { add, addResume, queue } = setup();
+    const { add, addResume, queue } = await setup();
     await add();
     expect(queue.enqueued).toEqual([]);
     await addResume();
@@ -57,12 +64,21 @@ describe('CreateJobUseCase', () => {
     expect(queue.enqueued).toHaveLength(1);
   });
 
+  it('saves the job without an analysis when the daily AI limit is used up', async () => {
+    const { add, addResume, queue } = await setup({ aiLimit: 1 });
+    await addResume();
+    await add();
+    await expect(add()).resolves.toMatchObject({ company: 'Acme', analysis: null });
+    expect(queue.enqueued).toHaveLength(1);
+  });
+
   it('asks to log in again when the account was deleted', async () => {
-    await expect(setup().create.execute('gone', input)).rejects.toMatchObject({ status: 401 });
+    const { create } = await setup();
+    await expect(create.execute('gone', input)).rejects.toMatchObject({ status: 401 });
   });
 
   it('limits how many jobs fit on the shared demo board', async () => {
-    const { add, addUser } = setup();
+    const { add, addUser } = await setup();
     await addUser('demo', true);
     for (let i = 0; i < 25; i++) await add({}, 'demo');
     await expect(add({}, 'demo')).rejects.toMatchObject({ status: 403 });
@@ -70,14 +86,14 @@ describe('CreateJobUseCase', () => {
   });
 
   it('sets appliedAt when the job is added as APPLIED', async () => {
-    const job = await setup().add({ status: 'APPLIED' });
+    const job = await (await setup()).add({ status: 'APPLIED' });
     expect(job.appliedAt).toEqual(expect.any(String));
   });
 });
 
 describe('ListJobsUseCase', () => {
   it('lists newest first without the long text fields', async () => {
-    const { add, list } = setup();
+    const { add, list } = await setup();
     await add({ company: 'First' });
     await add({ company: 'Second' });
     const cards = await list.execute('u1', {});
@@ -88,7 +104,7 @@ describe('ListJobsUseCase', () => {
 
 describe('UpdateJobUseCase', () => {
   it('changes only the given fields and can clear optional ones', async () => {
-    const { add, update } = setup();
+    const { add, update } = await setup();
     const { id } = await add({ location: 'Bangkok', salary: '45k' });
     const updated = await update.execute('u1', id, { notes: 'Call back', salary: null });
     expect(updated).toMatchObject({
@@ -102,7 +118,7 @@ describe('UpdateJobUseCase', () => {
 
 describe('MoveJobUseCase', () => {
   it('changes the column, sets appliedAt once and records history', async () => {
-    const { add, move } = setup();
+    const { add, move } = await setup();
     const { id } = await add();
     const applied = await move.execute('u1', id, { status: 'APPLIED' });
     expect(applied.appliedAt).not.toBeNull();
@@ -117,7 +133,7 @@ describe('MoveJobUseCase', () => {
   });
 
   it('reorders within a column without adding history', async () => {
-    const { add, move, list } = setup();
+    const { add, move, list } = await setup();
     const a = await add({ company: 'A' });
     const b = await add({ company: 'B' });
     const c = await add({ company: 'C' });
@@ -132,7 +148,7 @@ describe('MoveJobUseCase', () => {
   });
 
   it('rejects a neighbour that is not in the target column and changes nothing', async () => {
-    const { add, move, get } = setup();
+    const { add, move, get } = await setup();
     const a = await add();
     const b = await add();
     await expect(
@@ -144,7 +160,7 @@ describe('MoveJobUseCase', () => {
 
 describe('DeleteJobUseCase', () => {
   it('deletes the job', async () => {
-    const { add, remove, get } = setup();
+    const { add, remove, get } = await setup();
     const { id } = await add();
     await remove.execute('u1', id);
     await expect(get.execute('u1', id)).rejects.toMatchObject(notFound);
@@ -153,7 +169,7 @@ describe('DeleteJobUseCase', () => {
 
 describe('ownership', () => {
   it("treats another user's job as not found everywhere", async () => {
-    const { add, list, get, update, move, remove } = setup();
+    const { add, list, get, update, move, remove } = await setup();
     const { id } = await add({}, 'owner');
     await expect(list.execute('u1', {})).resolves.toEqual([]);
     await expect(get.execute('u1', id)).rejects.toMatchObject(notFound);
@@ -164,7 +180,7 @@ describe('ownership', () => {
   });
 
   it("cannot place a card next to another user's card", async () => {
-    const { add, move } = setup();
+    const { add, move } = await setup();
     const mine = await add();
     const theirs = await add({}, 'other');
     await expect(

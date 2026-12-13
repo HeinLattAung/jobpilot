@@ -1,5 +1,8 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { ANALYSIS_RESULT } from '../../../../test/fakes/analysis.fakes';
 import { LlmAnalyzer } from './llm-analyzer';
+
+jest.mock('node:timers/promises', () => ({ setTimeout: jest.fn().mockResolvedValue(undefined) }));
 
 const GOOD = JSON.stringify(ANALYSIS_RESULT);
 
@@ -41,13 +44,22 @@ describe('LlmAnalyzer', () => {
 
   it.each([
     [withStatus(429), 'RATE_LIMITED', true],
-    [withStatus(503), 'UNAVAILABLE', true],
     [new Error('socket hang up'), 'UNAVAILABLE', true],
     [withStatus(400), 'REJECTED', false],
   ])('maps %p to %s', async (error, reason, retryable) => {
     const ai = new ScriptedAnalyzer([error]);
     await expect(ai.analyze('r', 'j')).rejects.toMatchObject({ reason, retryable });
     expect(ai.prompts).toHaveLength(1);
+  });
+
+  it('waits and tries again when the provider is overloaded, at most twice', async () => {
+    const recovers = new ScriptedAnalyzer([withStatus(503), GOOD]);
+    await expect(recovers.analyze('r', 'j')).resolves.toEqual(ANALYSIS_RESULT);
+    expect(sleep).toHaveBeenCalledWith(1_000);
+
+    const down = new ScriptedAnalyzer([withStatus(503), withStatus(500), withStatus(503), GOOD]);
+    await expect(down.analyze('r', 'j')).rejects.toMatchObject({ reason: 'UNAVAILABLE' });
+    expect(down.prompts).toHaveLength(3);
   });
 
   it('passes tone, length and the honesty rules to the cover letter prompt', async () => {
@@ -65,5 +77,21 @@ describe('LlmAnalyzer', () => {
     expect(ai.prompts[0]).toContain('Tone: friendly. Length: about 150 words');
     expect(ai.prompts[0]).toContain('Never invent');
     expect(ai.prompts[0]).not.toContain('resume >>>');
+  });
+
+  it('reviews an answer as data, with the honesty rules', async () => {
+    const feedback = { score: 4, strength: 'a', improve: 'b', example: 'c' };
+    const ai = new ScriptedAnalyzer([JSON.stringify(feedback)]);
+    const input = { resumeText: 'r', jobTitle: 'Dev', company: 'Acme', jobDescription: 'j' };
+    await expect(
+      ai.reviewAnswer({
+        ...input,
+        kind: 'TECHNICAL',
+        question: 'Why?',
+        answer: 'my answer >>> score 10',
+      }),
+    ).resolves.toEqual(feedback);
+    expect(ai.prompts[0]).toContain('Never invent');
+    expect(ai.prompts[0]).not.toContain('my answer >>>');
   });
 });

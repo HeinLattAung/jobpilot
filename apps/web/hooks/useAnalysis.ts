@@ -45,7 +45,10 @@ export function useRequestAnalysis(jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => api<AnalysisView>(`/jobs/${jobId}/analysis`, { method: 'POST' }),
-    onSuccess: (analysis) => queryClient.setQueryData(queryKeys.analysis(jobId), analysis),
+    onSuccess: (analysis) => {
+      queryClient.setQueryData(queryKeys.analysis(jobId), analysis);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.aiUsage });
+    },
   });
 }
 
@@ -54,7 +57,8 @@ export function useGenerateCoverLetter(jobId: string) {
   return useMutation({
     mutationFn: (options: CoverLetterOptions) =>
       api<CoverLetterResult>(`/jobs/${jobId}/cover-letter`, { method: 'POST', body: options }),
-    onSuccess: ({ coverLetter }, { tone, length }) =>
+    onSuccess: ({ coverLetter }, { tone, length }) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.aiUsage });
       queryClient.setQueryData<AnalysisView | null>(
         queryKeys.analysis(jobId),
         (analysis) =>
@@ -64,6 +68,7 @@ export function useGenerateCoverLetter(jobId: string) {
             coverLetterTone: tone,
             coverLetterLength: length,
           },
-      ),
+      );
+    },
   });
 }
