@@ -175,7 +175,7 @@ export function KanbanBoard({ jobs }: { jobs: Job[] }) {
     >
       <div
         className={cn(
-          '-mx-4 flex gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:min-h-[calc(100dvh-11rem)] md:px-0',
+          '-mx-4 flex gap-3 overflow-x-auto xl:gap-4 px-4 pb-4 md:mx-0 md:min-h-[calc(100dvh-16rem)] md:px-0',
           // Snapping would pull the board back while a drag scrolls it sideways.
           !drag && 'snap-x snap-mandatory md:snap-none',
         )}

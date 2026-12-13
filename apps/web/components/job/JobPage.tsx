@@ -25,7 +25,7 @@ export function JobPage({ id, tab }: { id: string; tab?: string }) {
     return error ? (
       <ErrorState error={error} onRetry={() => void refetch()} />
     ) : (
-      <div className="mx-auto grid max-w-6xl gap-6" aria-busy aria-label="Loading">
+      <div className="mx-auto grid max-w-7xl gap-6" aria-busy aria-label="Loading">
         <Skeleton className="h-16 w-80 max-w-full" />
         <Skeleton className="h-56 w-full" />
         <Skeleton className="h-72 w-full" />
@@ -34,7 +34,7 @@ export function JobPage({ id, tab }: { id: string; tab?: string }) {
   }
 
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
+    <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-6">
       <JobHeader job={job} />
       {/* The match comes first when reading; on wide screens it stands on the right. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -43,7 +43,7 @@ export function JobPage({ id, tab }: { id: string; tab?: string }) {
         </div>
         <Tabs
           defaultValue={tab && JOB_TABS.includes(tab) ? tab : 'description'}
-          className="bg-card min-w-0 gap-0 rounded-2xl border dark:border-transparent"
+          className="glass min-w-0 gap-0"
         >
           <div className="overflow-x-auto overflow-y-hidden border-b px-3 md:px-5">
             <TabsList variant="line" className="h-12! gap-3">

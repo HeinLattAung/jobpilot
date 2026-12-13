@@ -24,7 +24,7 @@ export function SortableJobCard({ job }: { job: Job }) {
         draggable={false}
         {...attributes}
         {...listeners}
-        className="focus-visible:ring-ring block cursor-grab touch-manipulation rounded-xl outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2"
+        className="focus-visible:ring-ring block cursor-grab touch-manipulation rounded-[1.25rem] outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2"
       >
         <JobCard job={job} />
       </Link>

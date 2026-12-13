@@ -27,9 +27,9 @@ export function NextSteps({ jobs, hasResume }: { jobs: JobCard[]; hasResume: boo
           <li key={id}>
             <Link
               href={href}
-              className="group hover:bg-muted/70 focus-visible:ring-ring flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none focus-visible:ring-2"
+              className="group hover:bg-muted/70 focus-visible:ring-ring flex items-center gap-3 rounded-2xl px-2 py-2.5 outline-none focus-visible:ring-2"
             >
-              <span className="bg-accent text-primary grid size-9 shrink-0 place-items-center rounded-lg">
+              <span className="bg-accent text-primary grid size-11 shrink-0 place-items-center rounded-2xl">
                 <Icon className="size-4" aria-hidden />
               </span>
               <span className="grid min-w-0 flex-1">

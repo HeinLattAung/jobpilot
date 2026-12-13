@@ -14,7 +14,7 @@ import {
 import { logout } from '@/hooks/useSession';
 import { useAuth } from '@/lib/auth-store';
 
-/** On the black frame: the full name in the sidebar, only the initial on a phone. */
+/** In the navigation: the full name in the sidebar, only the initial on a phone. */
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { user } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
@@ -23,9 +23,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Account menu"
-        className="hover:bg-frame-raised focus-visible:ring-frame-accent aria-expanded:bg-frame-raised flex min-w-0 items-center gap-3 rounded-lg p-2 text-left outline-none focus-visible:ring-2"
+        className="hover:bg-muted focus-visible:ring-frame-accent aria-expanded:bg-muted flex min-w-0 items-center gap-3 rounded-2xl p-2 text-left outline-none focus-visible:ring-2"
       >
-        <span className="bg-frame-accent text-frame flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+        <span className="bg-frame-accent text-frame flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
           {user?.name.charAt(0).toUpperCase()}
         </span>
         {!compact && (

@@ -12,31 +12,32 @@ export function JobCard({ job, dragging = false }: { job: Job; dragging?: boolea
   return (
     <article
       className={cn(
-        'bg-card grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-xl border p-3 dark:border-transparent text-sm transition-[border-color,box-shadow]',
+        'grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[1.25rem] border p-4 text-sm transition-colors',
         dragging
-          ? 'rotate-1 cursor-grabbing shadow-2xl'
-          : 'hover:border-primary/60 dark:hover:border-primary/60',
+          ? 'bg-popover rotate-2 cursor-grabbing shadow-[0_24px_60px_-12px_var(--brand)]'
+          : 'bg-card hover:border-primary/60 dark:bg-white/7 dark:hover:bg-white/12',
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="text-muted-foreground flex items-center gap-2">
         <CompanyMark company={job.company} />
-        <p className="text-muted-foreground min-w-0 flex-1 truncate">{job.company}</p>
-      </div>
-      <h3 className="line-clamp-2 text-[0.9375rem] leading-snug font-medium break-words">
-        {job.title}
-      </h3>
-      <div className="text-muted-foreground flex items-center gap-2 text-xs">
-        <ScoreBadge analysis={job.analysis} />
-        <span className="min-w-0 flex-1 truncate">{job.location}</span>
+        <p className="min-w-0 flex-1 truncate">{job.company}</p>
         <time
           dateTime={date}
+          className="text-xs"
           aria-label={`${job.appliedAt ? 'Applied' : 'Added'} ${shortAge(date)}`}
         >
           {shortAge(date)}
         </time>
       </div>
+      <h3 className="line-clamp-2 text-lg leading-snug tracking-[-0.01em] break-words">
+        {job.title}
+      </h3>
+      <div className="grid gap-1.5">
+        <ScoreBadge analysis={job.analysis} />
+        {job.location && <p className="text-muted-foreground truncate text-xs">{job.location}</p>}
+      </div>
       {followUp !== null && (
-        <p className="bg-warning/12 flex items-center gap-1.5 rounded-md px-2 whitespace-nowrap py-1 text-xs font-medium">
+        <p className="bg-warning/15 flex items-center gap-2 rounded-xl px-3 py-2 text-xs whitespace-nowrap">
           <BellRing className="text-warning size-3.5 shrink-0" aria-hidden />
           Follow up ({followUp} days)
         </p>

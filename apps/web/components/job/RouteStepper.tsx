@@ -22,7 +22,7 @@ export function RouteStepper({ job }: { job: JobDetail }) {
     );
 
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+    <div className="glass flex flex-wrap items-center gap-x-8 gap-y-3 p-4 md:px-6 md:py-5">
       <ol aria-label="Status" className="isolate grid min-w-0 flex-1 basis-80 grid-cols-4">
         {ROUTE.map((status, index) => {
           const active = index === current;

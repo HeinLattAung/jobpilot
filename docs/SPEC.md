@@ -481,7 +481,7 @@ Font: Host Grotesk. Radius: 16px panels, 12px cards, 8px inputs/buttons. Spacing
 
 **Version 2 look (replaces the sketches below where they differ):** a black sidebar holds search (⌘K, jobs and pages), navigation and the account menu; phones get a top bar and the bottom tab bar. The match score is a cockpit-style gauge. A job's status is a route (Saved → Applied → Interview → Offer) that you click to move it, with a separate "Mark as rejected". The board filters by text, strong matches and follow-ups. The dashboard starts with "What to do next".
 
-**Version 3 look:** black pages, violet buttons, large light headlines and dark glass shapes. Dark is the default; light mode stays in the account menu. The landing, login and register pages are always dark. The shapes (flight loop, drops, paper plane, wave) are our own 3D renders in `apps/web/public/glass`, shown with `components/common/Glass.tsx`. Motion stops when the visitor asks for reduced motion.
+**Version 3 look:** black pages, violet buttons, large light headlines and dark glass shapes. Dark is the default; light mode stays in the account menu. The landing, login and register pages are always dark. The shapes (flight loop, drops, paper plane, wave) are our own 3D renders in `apps/web/public/glass`, shown with `components/common/Glass.tsx`. Inside the app there is no ribbon: pages are plain, with glass letter titles (`PageHeader`) and panels from the `glass` utility. Motion stops when the visitor asks for reduced motion.
 
 **Layout:**
 ```

@@ -112,10 +112,7 @@ export function AnalysisPanel({ jobId }: { jobId: string }) {
   };
 
   return (
-    <section
-      aria-label="AI match"
-      className="bg-card rounded-2xl border dark:border-transparent p-4 md:p-6"
-    >
+    <section aria-label="AI match" className="glass p-4 md:p-6">
       <p
         role="status"
         aria-live="polite"

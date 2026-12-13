@@ -60,7 +60,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
         label="Search jobs and pages"
         filter={matches}
         overlayClassName="fixed inset-0 z-50 bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0"
-        contentClassName="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[12vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border shadow-2xl duration-150"
+        contentClassName="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[12vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[1.75rem] border shadow-2xl shadow-black/60 dark:bg-popover/75 dark:border-white/15 backdrop-blur-2xl duration-150"
       >
         <div className="flex items-center gap-3 border-b px-5">
           <Search className="text-muted-foreground size-4 shrink-0" aria-hidden />

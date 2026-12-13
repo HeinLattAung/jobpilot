@@ -28,23 +28,20 @@ export function KanbanColumn({ status, jobs, active }: KanbanColumnProps) {
   return (
     <section
       aria-label={STATUS_LABELS[status]}
-      className="flex w-[82vw] max-w-72 shrink-0 snap-center flex-col gap-2.5 md:w-auto md:max-w-none md:min-w-44 md:flex-1 md:snap-none"
+      className={cn(
+        'glass flex w-[82vw] max-w-72 shrink-0 snap-center flex-col p-2 transition-shadow md:w-auto md:max-w-none md:min-w-48 md:flex-1 md:snap-none',
+        active && 'ring-primary shadow-[0_0_60px_-12px_var(--brand)] ring-2',
+      )}
     >
-      <h2 className="flex items-center gap-2 px-1 text-[0.9375rem] font-medium">
+      <h2 className="flex items-center gap-2.5 px-3 pt-2.5 pb-3.5 text-lg tracking-[-0.01em]">
         <StatusIcon status={status} />
         {STATUS_LABELS[status]}
-        <span className="text-muted-foreground font-normal" aria-label={`${jobs.length} jobs`}>
+        <span className="text-muted-foreground ml-auto" aria-label={`${jobs.length} jobs`}>
           {jobs.length}
         </span>
       </h2>
       <SortableContext items={jobs.map((job) => job.id)} strategy={verticalListSortingStrategy}>
-        <ul
-          ref={setNodeRef}
-          className={cn(
-            'edge-lit bg-muted/70 dark:bg-transparent flex min-h-40 flex-1 flex-col gap-2 rounded-2xl p-2 transition-colors',
-            active && 'bg-accent dark:bg-accent ring-primary/60 ring-2',
-          )}
-        >
+        <ul ref={setNodeRef} className="flex min-h-40 flex-1 flex-col gap-2">
           {jobs.map((job) => (
             <SortableJobCard key={job.id} job={job} />
           ))}

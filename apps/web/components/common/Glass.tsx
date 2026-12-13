@@ -12,6 +12,12 @@ const SIZES = {
   // Titles in glass letters. Put the same words next to them for screen readers.
   'log-in': [1381, 560],
   'new-account': [2271, 300],
+  'title-board': [643, 240],
+  'title-dashboard': [1163, 240],
+  'title-resume': [801, 240],
+  'title-settings': [841, 240],
+  'title-add-job': [804, 240],
+  'title-edit-job': [757, 240],
 } as const;
 
 interface GlassProps {

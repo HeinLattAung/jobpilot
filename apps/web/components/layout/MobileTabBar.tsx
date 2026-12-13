@@ -10,7 +10,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="bg-frame text-frame-foreground fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-white/10 pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="glass bg-background/85! backdrop-blur-xl text-frame-foreground fixed! inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-4 gap-1 p-1.5 md:hidden"
     >
       {MAIN_NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname === href;
@@ -20,8 +20,10 @@ export function MobileTabBar() {
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'focus-visible:ring-ring flex flex-col items-center gap-1 py-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset',
-              active ? 'text-frame-accent' : 'text-frame-muted',
+              'focus-visible:ring-ring flex flex-col items-center gap-1 rounded-[1.375rem] py-2 text-xs outline-none focus-visible:ring-2',
+              active
+                ? 'bg-brand text-white shadow-[0_10px_28px_-10px_var(--brand)]'
+                : 'text-frame-muted',
             )}
           >
             <Icon className="size-5" aria-hidden />

@@ -68,12 +68,12 @@
   --input: #cbc6da;
   --ring: #5215eb;
   --chart-1: #5a1cff;
-  /* The black frame: the sidebar, and the pages for visitors. */
-  --frame: #000000;
-  --frame-raised: #1b1a23;
-  --frame-foreground: #f6f5fb;
-  --frame-muted: #a5a2b5;
-  --frame-accent: #a897ff;
+  /* The navigation, and the raised surfaces of the pages for visitors. */
+  --frame: #ffffff;
+  --frame-raised: #ebe5ff;
+  --frame-foreground: #14111f;
+  --frame-muted: #5f5b70;
+  --frame-accent: #5215eb;
 }
 
 .dark {
@@ -97,7 +97,35 @@
   --border: #2a2834;
   --input: #3b3848;
   --ring: #a897ff;
-  --chart-1: #7c5cff;
+  --chart-1: #8f73ff;
+  --frame: #000000;
+  --frame-raised: #1b1a23;
+  --frame-foreground: #f6f5fb;
+  --frame-muted: #a5a2b5;
+  --frame-accent: #a897ff;
+}
+
+/* Inside the app: rounder, and in the dark the quiet fills are see-through, like the glass they lie on. */
+.app {
+  --radius: 0.75rem;
+  & [data-slot='button'][data-size='default'] {
+    height: 2.5rem;
+    padding-inline: 1rem;
+  }
+  & [data-slot='button'][data-variant='default'] {
+    box-shadow: 0 10px 30px -10px var(--brand);
+  }
+  & :is([data-slot='input'], [data-slot='select-trigger']) {
+    height: 2.75rem;
+  }
+}
+.dark .app {
+  --muted-foreground: #b6b3c6;
+  --muted: rgb(255 255 255 / 0.1);
+  --secondary: rgb(255 255 255 / 0.1);
+  --accent: rgb(122 80 255 / 0.24);
+  --border: rgb(255 255 255 / 0.13);
+  --input: rgb(255 255 255 / 0.2);
 }
 
 @layer base {
@@ -147,6 +175,18 @@
 .auth-field:autofill {
   -webkit-text-fill-color: var(--foreground);
   transition: background-color 99999s;
+}
+
+/* A pane of dark glass: its top left edge catches light. */
+@utility glass {
+  @apply edge-lit;
+  border-radius: 1.75rem;
+  background: rgb(255 255 255 / 0.72);
+  box-shadow: 0 1px 2px rgb(20 17 31 / 0.06);
+  &:is(.dark *) {
+    background: rgb(255 255 255 / 0.045);
+    box-shadow: 0 24px 60px -30px #000;
+  }
 }
 
 /* Moves by exactly one of its two equal halves, so the loop has no seam. */
