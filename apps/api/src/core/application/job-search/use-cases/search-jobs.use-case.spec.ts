@@ -35,9 +35,27 @@ describe('SearchJobsUseCase', () => {
       ]),
       source('Jobicy', [job('new'), job('copy', { company: 'NEW' })]),
     ]);
-    const { jobs, unavailable } = await search.execute('react developer');
-    expect(jobs.map(({ id }) => id)).toEqual(['new', 'old', 'undated', 'other']);
+    const { jobs, weakJobs, unavailable } = await search.execute('react developer');
+    expect(jobs.map(({ id }) => id)).toEqual(['new', 'old', 'undated']);
+    expect(weakJobs.map(({ id }) => id)).toEqual(['other']);
     expect(unavailable).toEqual([]);
+  });
+
+  it('counts the company name, and not words that are only in the text', async () => {
+    const search = new SearchJobsUseCase([
+      source('Himalayas', [
+        job('end', { title: 'Hotel Porter', company: 'Hotel Uno' }),
+        job('tech', { title: 'Software Engineer', description: 'Software for hotels' }),
+        job('chef', { title: 'Executive Chef', company: 'Accor Hotels' }),
+        job('desk', { title: 'Hotel Receptionist', postedAt: '2026-10-01T00:00:00.000Z' }),
+      ]),
+    ]);
+    const { jobs, weakJobs } = await search.execute('hotel');
+    expect(jobs.map(({ id }) => id)).toEqual(['end', 'desk', 'chef']);
+    expect(weakJobs.map(({ id }) => id)).toEqual(['tech']);
+    const halfMatch = await search.execute('hotel secretary');
+    expect(halfMatch.jobs).toEqual([]);
+    expect(halfMatch.weakJobs[0]?.id).toBe('end');
   });
 
   it('goes on without a site that is down', async () => {

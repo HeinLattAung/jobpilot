@@ -3,7 +3,7 @@ import { TtlCache } from '../../../common/utils/ttl-cache';
 import type { IJobSource } from '../../domain/ports/job-source.port';
 
 const HOUR_MS = 3_600_000;
-const MAX_SEARCHES = 50;
+const MAX_SEARCHES = 30;
 
 /** The sites ask apps not to repeat a search often, so every answer is kept for an hour. */
 export class CachedJobSource implements IJobSource {

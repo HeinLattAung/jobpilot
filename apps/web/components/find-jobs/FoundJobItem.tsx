@@ -11,7 +11,7 @@ import { JobDescription } from '@/components/job/JobDescription';
 import { Button } from '@/components/ui/button';
 import { useCreateJob, useJobs } from '@/hooks/useJobs';
 import { errorMessage } from '@/lib/api-client';
-import { formatDayMonth } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export function FoundJobItem({ job }: { job: FoundJob }) {
@@ -47,14 +47,14 @@ export function FoundJobItem({ job }: { job: FoundJob }) {
           <p className="text-muted-foreground text-sm break-words">{job.location}</p>
           {job.salary && <p className="text-muted-foreground text-sm">{job.salary}</p>}
           <p className="text-muted-foreground text-sm">
-            {job.postedAt && `Posted ${formatDayMonth(job.postedAt)} on `}
+            {job.postedAt && `Posted ${formatDate(job.postedAt)} on `}
             <a
               href={job.url}
               target="_blank"
               rel="noopener"
               className="text-foreground focus-visible:ring-ring inline-flex items-center gap-1 rounded underline underline-offset-4 outline-none focus-visible:ring-2"
             >
-              {job.source}
+              {job.source === 'Company sites' ? 'the company site' : job.source}
               <ExternalLink className="size-3.5" aria-hidden />
               <span className="sr-only">(opens in a new tab)</span>
             </a>

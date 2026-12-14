@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   isSearchCountry,
   JOB_SEARCH_LIMITS,
-  JOB_SOURCES,
+  type FoundJob,
   type SearchCountry,
 } from '@jobpilot/shared';
 import { ExternalLink, Plus, SearchX } from 'lucide-react';
@@ -19,8 +19,6 @@ import { useJobSearch } from '@/hooks/useJobSearch';
 import { jobSiteLinks } from '@/lib/job-sites';
 import { FoundJobItem } from './FoundJobItem';
 import { SearchForm } from './SearchForm';
-
-const SOURCES = new Intl.ListFormat('en').format(JOB_SOURCES);
 
 /** The search is in the address, so "back" returns to the same results. */
 export function FindJobsPage() {
@@ -37,7 +35,7 @@ export function FindJobsPage() {
     <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader
         title="Find jobs"
-        description={`Search ${SOURCES} at once. Save a job and your match score follows.`}
+        description="Search remote job sites and the career pages of companies like Accor Hotels, Agoda and Grab at once."
       >
         <Button variant="outline" asChild>
           <Link href="/jobs/new">
@@ -107,6 +105,12 @@ function OtherSites({ query, country }: { query: string; country: SearchCountry 
           <span className="sr-only">(opens in a new tab)</span>
         </a>
       ))}
+      <Link
+        href="/jobs/new#save-button"
+        className="text-muted-foreground hover:text-foreground hidden underline-offset-4 hover:underline md:inline"
+      >
+        How to save jobs from these sites
+      </Link>
     </div>
   );
 }
@@ -122,7 +126,7 @@ function Results({ query, country }: { query: string; country: SearchCountry | n
       {new Intl.ListFormat('en').format(data.unavailable)} did not answer this time.
     </p>
   );
-  if (data.jobs.length === 0) {
+  if (data.jobs.length + data.weakJobs.length === 0) {
     return (
       <div className="grid gap-4">
         {missing}
@@ -136,16 +140,44 @@ function Results({ query, country }: { query: string; country: SearchCountry | n
     );
   }
   return (
-    <section aria-labelledby="results" className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <h2 id="results" className="text-2xl font-normal tracking-[-0.01em]" aria-live="polite">
-        {data.jobs.length === 1 ? '1 job' : `${data.jobs.length} jobs`}
-      </h2>
-      {missing}
-      <ul className="glass divide-y px-5 md:px-7">
-        {data.jobs.map((job) => (
-          <FoundJobItem key={job.id} job={job} />
-        ))}
-      </ul>
-    </section>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10">
+      <section aria-labelledby="results" className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <h2 id="results" className="text-2xl font-normal tracking-[-0.01em]" aria-live="polite">
+          {data.jobs.length === 1 ? '1 job' : `${data.jobs.length} jobs`}
+        </h2>
+        {missing}
+        {data.jobs.length > 0 ? (
+          <JobList jobs={data.jobs} />
+        ) : (
+          <p className="text-muted-foreground max-w-prose">
+            No job title or company name has all these words. Open the same search on the sites
+            above to find more.
+          </p>
+        )}
+      </section>
+      {data.weakJobs.length > 0 && (
+        <section aria-labelledby="weak" className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <div>
+            <h2 id="weak" className="text-2xl font-normal tracking-[-0.01em]">
+              May not fit
+            </h2>
+            <p className="text-muted-foreground">
+              The title and company name of these jobs do not have all your words.
+            </p>
+          </div>
+          <JobList jobs={data.weakJobs} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+function JobList({ jobs }: { jobs: FoundJob[] }) {
+  return (
+    <ul className="glass divide-y px-5 md:px-7">
+      {jobs.map((job) => (
+        <FoundJobItem key={job.id} job={job} />
+      ))}
+    </ul>
   );
 }

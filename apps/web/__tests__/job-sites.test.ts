@@ -14,6 +14,8 @@ describe('jobSiteLinks', () => {
       },
       { name: 'Indeed', url: 'https://th.indeed.com/jobs?q=c%23+%26+react' },
       { name: 'JobsDB', url: 'https://th.jobsdb.com/jobs?keywords=c%23+%26+react' },
+      { name: 'JobThai', url: 'https://www.jobthai.com/en/jobs?keyword=c%23+%26+react' },
+      { name: 'JOBTOPGUN', url: 'https://www.jobtopgun.com/en/jobs?keywords=c%23+%26+react' },
     ]);
   });
 

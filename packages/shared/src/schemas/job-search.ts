@@ -31,10 +31,24 @@ export type SearchCountry = keyof typeof SEARCH_COUNTRIES;
 export const isSearchCountry = (value: unknown): value is SearchCountry =>
   typeof value === 'string' && Object.hasOwn(SEARCH_COUNTRIES, value);
 
-export const JOB_SEARCH_LIMITS = { queryMin: 2, queryMax: 100, results: 40 } as const;
+export const JOB_SEARCH_LIMITS = {
+  queryMin: 2,
+  queryMax: 100,
+  results: 60,
+  weakResults: 10,
+} as const;
 
-/** Job sites whose free API lets other apps show their jobs, with their name and a link. */
-export const JOB_SOURCES = ['Himalayas', 'Jobicy', 'Arbeitnow'] as const;
+/**
+ * Job sites whose free API lets other apps show their jobs, with their name and a link, and the
+ * career pages that companies publish themselves.
+ */
+export const JOB_SOURCES = [
+  'Himalayas',
+  'Jobicy',
+  'Arbeitnow',
+  'Remotive',
+  'Company sites',
+] as const;
 export type JobSource = (typeof JOB_SOURCES)[number];
 
 export interface FoundJob {
@@ -53,8 +67,10 @@ export interface FoundJob {
 }
 
 export interface JobSearchView {
-  /** Best match first. */
+  /** The searched words are in the title or the company name. Best match first. */
   jobs: FoundJob[];
+  /** The words are only somewhere in the text, so these often do not fit. */
+  weakJobs: FoundJob[];
   /** Sources that did not answer this time. */
   unavailable: JobSource[];
 }

@@ -89,14 +89,21 @@
 - A to-do is stored at midnight UTC and means a whole day in every time zone; an interview is an exact moment.
 
 ### US-15 Find jobs (v2.1)
-- One search asks Himalayas, Jobicy and Arbeitnow at the same time, by words and country. Their free APIs need no key and allow showing their jobs when the source is named and linked.
+- One search asks Himalayas, Jobicy, Arbeitnow and Remotive at the same time, by words and country. Their free APIs need no key and allow showing their jobs when the source is named and linked. Remotive is asked at most four times a day.
+- It also reads the openings that companies such as Accor Hotels, Agoda and Grab publish through SmartRecruiters, Greenhouse and Lever. Those include jobs on site. Each links to the company's own page.
+- Jobs with more than half of the searched words in the title or the company name come first. The others are shown apart under "May not fit".
 - A result shows its source, place, salary if known, date and full text. "Save" puts it on the board, which starts the analysis as in US-3.
-- Links open the same search on Google, LinkedIn, Indeed and JobsDB or Jobstreet. These sites do not let other apps show their jobs, so nothing is copied from them.
+- Links open the same search on Google, LinkedIn, Indeed and JobsDB or Jobstreet, and on local sites such as JobThai. These sites do not let other apps show their jobs, so nothing is copied from them.
 - **AC:** answers are kept for an hour; one site that is down is named and does not stop the others; all down gives 503 `JOB_SEARCH_UNAVAILABLE`. Nothing about the user is sent to the sites, only the search.
 
 ### US-16 Check replies (v2.1)
 - The page of a job that is not just saved has a "Check replies in Gmail" button. It opens the user's own Gmail with a search for emails that name the company since the application date, spam included.
 - It is only a link: JobPilot has no access to the mailbox and needs no approval from Google.
+
+### US-17 Save from any site (v2.2)
+- On a computer, the Add job page has a "Save to JobPilot" button to drag to the bookmarks bar. On any job page the user selects the text and clicks the bookmark, and the Add job form opens with the text, link, title and, when the page shows it, company and location.
+- It runs only when clicked and passes on only the address, title, main heading and selected text. They travel after the "#" of the address, so no server sees them until the user adds the job.
+- **AC:** a guest logs in first and then gets the filled-in form; a job that is already on the board is pointed out; without selected text the form says what to do.
 
 ## 3. Tech Stack
 

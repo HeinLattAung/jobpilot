@@ -10,6 +10,22 @@ const JOBSDB: Partial<Record<SearchCountry, [name: string, host: string]>> = {
   PH: ['Jobstreet', 'ph.jobstreet.com'],
 };
 
+/** Local job sites: name, address, and what they call the search words. */
+const LOCAL: Partial<Record<SearchCountry, [name: string, url: string, words: string][]>> = {
+  TH: [
+    ['JobThai', 'https://www.jobthai.com/en/jobs', 'keyword'],
+    ['JOBTOPGUN', 'https://www.jobtopgun.com/en/jobs', 'keywords'],
+  ],
+  SG: [
+    ['MyCareersFuture', 'https://www.mycareersfuture.gov.sg/search', 'search'],
+    ['foundit', 'https://www.foundit.sg/srp/results', 'query'],
+  ],
+  VN: [['VietnamWorks', 'https://www.vietnamworks.com/viec-lam', 'q']],
+  MM: [['JobNet', 'https://www.jobnet.com.mm/jobs', 'kw']],
+  AU: [['SEEK', 'https://www.seek.com.au/jobs', 'keywords']],
+  NZ: [['SEEK', 'https://www.seek.co.nz/jobs', 'keywords']],
+};
+
 function indeedHost(country: SearchCountry | null): string {
   if (!country || country === 'US' || country === 'MM') return 'www.indeed.com';
   return `${country === 'GB' ? 'uk' : country.toLowerCase()}.indeed.com`;
@@ -37,5 +53,8 @@ export function jobSiteLinks(query: string, country: SearchCountry | null) {
     }),
     link('Indeed', `https://${indeedHost(country)}/jobs`, { q: query }),
     ...(jobsDb ? [link(jobsDb[0], `https://${jobsDb[1]}/jobs`, { keywords: query })] : []),
+    ...((country && LOCAL[country]) ?? []).map(([name, url, words]) =>
+      link(name, url, { [words]: query }),
+    ),
   ];
 }

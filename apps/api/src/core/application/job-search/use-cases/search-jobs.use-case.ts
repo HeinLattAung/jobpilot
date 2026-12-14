@@ -7,7 +7,11 @@ import {
 } from '@jobpilot/shared';
 import { AppException } from '../../../../common/errors/app.exception';
 import { ErrorCode } from '../../../../common/errors/error-codes';
+import { matchScore } from '../../../../common/utils/search-match';
 import type { IJobSource } from '../../../domain/ports/job-source.port';
+
+/** More than half of the searched words: "Front End" is no answer to "front desk". */
+const isGood = (match: number) => match > 0.5;
 
 /** Searches all job sites at once. One that is down does not stop the others. */
 @Injectable()
@@ -34,29 +38,50 @@ export class SearchJobsUseCase {
       );
     }
     const found = answers.flatMap((answer) => (answer.status === 'fulfilled' ? answer.value : []));
+    const rated = bestFirst(withoutRepeats(found), query);
+    const pick = (fits: (match: number) => boolean, limit: number) =>
+      rated
+        .filter(({ match }) => fits(match))
+        .slice(0, limit)
+        .map(({ job }) => job);
     return {
-      jobs: withoutRepeats(bestFirst(found, query)).slice(0, JOB_SEARCH_LIMITS.results),
+      jobs: pick(isGood, JOB_SEARCH_LIMITS.results),
+      weakJobs: pick((match) => !isGood(match), JOB_SEARCH_LIMITS.weakResults),
       unavailable: failed.map(({ name }) => name),
     };
   }
 }
 
-/** The more of the searched words are in the title, the higher; then the newest first. */
-function bestFirst(jobs: FoundJob[], query: string): FoundJob[] {
-  const words = [...new Set(query.toLowerCase().split(/\s+/))];
-  const score = ({ title }: FoundJob) =>
-    words.filter((word) => title.toLowerCase().includes(word)).length;
-  return jobs
-    .map((job) => ({ job, score: score(job) }))
-    .sort((a, b) => b.score - a.score || (b.job.postedAt ?? '').localeCompare(a.job.postedAt ?? ''))
-    .map(({ job }) => job);
+interface Rated {
+  job: FoundJob;
+  inTitle: number;
+  /** In the title or the company name. */
+  match: number;
 }
 
-/** Companies post one job on several sites. */
+/** The more of the searched words are in the title, the higher; then the newest first. */
+function bestFirst(jobs: FoundJob[], query: string): Rated[] {
+  return jobs
+    .map((job) => ({
+      job,
+      inTitle: matchScore(query, job.title),
+      match: matchScore(query, `${job.title}, ${job.company}`),
+    }))
+    .sort(
+      (a, b) =>
+        b.inTitle - a.inTitle ||
+        b.match - a.match ||
+        (b.job.postedAt ?? '').localeCompare(a.job.postedAt ?? ''),
+    );
+}
+
+/** Companies post one job on several sites, and the same job for several places. */
 function withoutRepeats(jobs: FoundJob[]): FoundJob[] {
   const seen = new Set<string>();
-  return jobs.filter(({ company, title }) => {
-    const key = `${company}\n${title}`.toLowerCase();
+  return jobs.filter(({ company, title, location }) => {
+    // Remote jobs are the same wherever they are listed.
+    const place = location.startsWith('Remote') ? '' : location;
+    const key = `${company}\n${title}\n${place}`.toLowerCase();
     return !seen.has(key) && seen.add(key);
   });
 }

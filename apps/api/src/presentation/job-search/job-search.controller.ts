@@ -14,7 +14,7 @@ export class JobSearchController {
   /** The job sites limit how often we may ask, so each visitor gets a limit too. */
   @Get()
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Search open jobs on Himalayas, Jobicy and Arbeitnow' })
+  @ApiOperation({ summary: 'Search open jobs on job sites and company career pages' })
   search(@Query() { q, country }: SearchJobsDto): Promise<JobSearchView> {
     return this.searchJobs.execute(q, country);
   }

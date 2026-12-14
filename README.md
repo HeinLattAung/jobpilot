@@ -23,7 +23,8 @@ Paste a job description, see how well your resume fits, get an honest cover lett
 - **Kanban board** with drag and drop by mouse, touch or keyboard, and a search box
 - **Follow-up reminders** when an application has had no update for more than 7 days
 - **Calendar** with interviews and to-dos for every job, reminders on the dashboard, and a private link that keeps Google Calendar, Apple Calendar or Outlook up to date
-- **Find jobs** on Himalayas, Jobicy and Arbeitnow with one search, save them with one click, and open the same search on Google, LinkedIn, Indeed or JobsDB
+- **Find jobs** on four remote job sites and the career pages of companies like Accor Hotels, Agoda and Grab with one search, save them with one click, and open the same search on Google, LinkedIn, Indeed, JobsDB or JobThai
+- **Save from any site**: a bookmark button that turns the job page you are on (LinkedIn, JobsDB, a company site) into a filled-in form
 - **Check replies**: one click opens your own Gmail with every email about that job's company
 - **Dashboard** with applications per week, interview rate and the skills you miss most often
 - **Resume** from a PDF or pasted text

@@ -129,7 +129,7 @@ describe('Jobs (e2e)', () => {
 
   it('searches the job sites', async () => {
     const { body } = await call('get', '/job-search?q=react&country=TH').expect(200);
-    expect(body.data).toEqual({ jobs: [], unavailable: [] });
+    expect(body.data).toEqual({ jobs: [], weakJobs: [], unavailable: [] });
     await call('get', '/job-search?q=a').expect(400);
     await call('get', '/job-search?q=react&country=Mars').expect(400);
   });

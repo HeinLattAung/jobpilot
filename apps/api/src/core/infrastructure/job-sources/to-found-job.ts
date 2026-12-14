@@ -8,12 +8,16 @@ export const webUrl = z.url({ protocol: /^https?$/ }).max(JOB_LIMITS.url);
 
 interface RawJob extends Omit<FoundJob, 'description' | 'salary' | 'postedAt'> {
   html: string;
-  salary?: {
-    min?: number | null;
-    max?: number | null;
-    currency?: string | null;
-    per?: string | null;
-  };
+  /** Amounts, or a text that the site wrote itself. */
+  salary?:
+    | {
+        min?: number | null;
+        max?: number | null;
+        currency?: string | null;
+        per?: string | null;
+      }
+    | string
+    | null;
   postedAt: Date;
 }
 
@@ -45,6 +49,9 @@ const PER: Record<string, string> = {
 };
 
 function formatSalary(salary: RawJob['salary']): string | null {
+  if (typeof salary === 'string') {
+    return cleanText(decodeEntities(salary)).slice(0, JOB_LIMITS.detail) || null;
+  }
   if (!salary?.currency) return null;
   const amounts = [...new Set([salary.min, salary.max])].filter((amount) => !!amount);
   if (amounts.length === 0) return null;

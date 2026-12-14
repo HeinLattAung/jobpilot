@@ -1,8 +1,10 @@
-import { SEARCH_COUNTRIES, type FoundJob, type SearchCountry } from '@jobpilot/shared';
+import type { FoundJob, SearchCountry } from '@jobpilot/shared';
 import { z } from 'zod';
+import { matchScore } from '../../../common/utils/search-match';
 import { TtlCache } from '../../../common/utils/ttl-cache';
 import type { IJobSource } from '../../domain/ports/job-source.port';
 import { fetchJson } from './fetch-json';
+import { isIn } from './places';
 import { parseEach, toFoundJob, webUrl } from './to-found-job';
 
 const page = z.object({ data: z.array(z.unknown()) });
@@ -34,14 +36,12 @@ export class ArbeitnowAdapter implements IJobSource {
       const url = new URL('https://www.arbeitnow.com/api/job-board-api');
       return parseEach(job, page.parse(await fetchJson(url)).data);
     });
-    const words = query.toLowerCase().split(/\s+/);
-    const place = country && SEARCH_COUNTRIES[country].toLowerCase();
     return jobs
-      .filter(({ title, tags, company_name: company }) => {
-        const text = [title, company, ...tags].join(' ').toLowerCase();
-        return words.every((word) => text.includes(word));
-      })
-      .filter(({ location }) => !place || location.toLowerCase().includes(place))
+      .filter(
+        ({ title, tags, company_name: company }) =>
+          matchScore(query, [title, company, ...tags].join(', ')) === 1,
+      )
+      .filter(({ location }) => isIn(country, location))
       .flatMap(
         (found) =>
           toFoundJob({
