@@ -1,4 +1,5 @@
 import { FakeHasher, FakeTokenService } from '../../../../../test/fakes/auth.fakes';
+import { InMemorySessionRepository } from '../../../../../test/fakes/in-memory-session.repository';
 import { InMemoryUserRepository } from '../../../../../test/fakes/in-memory-user.repository';
 import { SessionService } from '../services/session.service';
 import { DemoLoginUseCase } from './demo-login.use-case';
@@ -13,23 +14,25 @@ const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
 function setup() {
   const users = new InMemoryUserRepository();
   const hasher = new FakeHasher();
-  const sessions = new SessionService(users, new FakeTokenService(), hasher);
+  const stored = new InMemorySessionRepository();
+  const sessions = new SessionService(users, stored, new FakeTokenService());
   const content = { resetIfOlderThan: jest.fn().mockResolvedValue(undefined) };
   return {
     users,
+    stored,
     content,
     register: new RegisterUseCase(users, hasher, sessions),
     login: new LoginUseCase(users, hasher, sessions),
     demo: new DemoLoginUseCase(users, content, sessions),
     refresh: new RefreshUseCase(sessions),
-    logout: new LogoutUseCase(users),
+    logout: new LogoutUseCase(sessions),
     getMe: new GetMeUseCase(users),
   };
 }
 
 describe('RegisterUseCase', () => {
   it('creates the user, hashes the password and returns a session without hashes', async () => {
-    const { register, users } = setup();
+    const { register, users, stored } = setup();
     const session = await register.execute(ada);
 
     expect(session.user).toEqual({
@@ -39,9 +42,8 @@ describe('RegisterUseCase', () => {
       isDemo: false,
     });
     expect(session.accessToken).toBeTruthy();
-    const stored = users.users.get('user-1');
-    expect(stored?.passwordHash).toBe('hashed:password1');
-    expect(stored?.refreshTokenHash).not.toContain(session.refreshToken);
+    expect(users.users.get('user-1')?.passwordHash).toBe('hashed:password1');
+    expect(JSON.stringify([...stored.sessions.values()])).not.toContain(session.refreshToken);
   });
 
   it('rejects a duplicate email with EMAIL_TAKEN', async () => {
@@ -56,6 +58,18 @@ describe('LoginUseCase', () => {
     const { register, login } = setup();
     await register.execute(ada);
     await expect(login.execute(ada)).resolves.toMatchObject({ user: { email: ada.email } });
+  });
+
+  it('keeps the sessions of other devices and clears up the ones nobody can use', async () => {
+    const { register, login, stored } = setup();
+    await register.execute(ada);
+    await login.execute(ada);
+    expect(stored.sessions.size).toBe(2);
+    const [oldest] = stored.sessions.values();
+    oldest!.rotatedAt = new Date(Date.now() - 9 * 24 * 60 * 60_000);
+    await login.execute(ada);
+    expect(stored.sessions.size).toBe(2);
+    expect(stored.sessions.has(oldest!.id)).toBe(false);
   });
 
   it('gives the same error for a wrong password and an unknown email', async () => {
@@ -136,11 +150,14 @@ describe('RefreshUseCase', () => {
 });
 
 describe('LogoutUseCase', () => {
-  it('stops the refresh token from working', async () => {
-    const { register, logout, refresh } = setup();
+  it('stops the refresh token from working, on this device only', async () => {
+    const { register, login, logout, refresh, stored } = setup();
     const session = await register.execute(ada);
+    const [sessionId] = stored.sessions.keys();
+    const other = await login.execute(ada);
     const next = await refresh.execute(session.refreshToken);
-    await logout.execute(session.user.id);
+    await logout.execute(sessionId);
+    await expect(refresh.execute(other.refreshToken)).resolves.toBeDefined();
     // The previous token is still inside its minute, but must stop working too.
     await expect(refresh.execute(session.refreshToken)).rejects.toMatchObject({ status: 401 });
     await expect(refresh.execute(next.refreshToken)).rejects.toMatchObject({ status: 401 });

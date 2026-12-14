@@ -1,11 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
-import type { IUserRepository } from '../../../domain/repositories/user.repository';
+import { Injectable } from '@nestjs/common';
+import { SessionService } from '../services/session.service';
 
+/** Logs out this device. The user's other devices stay logged in. */
 @Injectable()
 export class LogoutUseCase {
-  constructor(@Inject('IUserRepository') private readonly users: IUserRepository) {}
+  constructor(private readonly sessions: SessionService) {}
 
-  async execute(userId: string): Promise<void> {
-    await this.users.setRefreshTokenHash(userId, null);
+  /** The shared demo account has no session to end. */
+  async execute(sessionId: string | undefined): Promise<void> {
+    if (sessionId) await this.sessions.end(sessionId);
   }
 }

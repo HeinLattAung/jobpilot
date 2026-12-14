@@ -94,9 +94,9 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ResponseMessage('Logged out')
-  @ApiOperation({ summary: 'End the session; its refresh token stops working' })
+  @ApiOperation({ summary: 'Log out this device; its refresh token stops working' })
   async logout(@AuthUser() user: CurrentUser): Promise<null> {
-    await this.logoutUser.execute(user.id);
+    await this.logoutUser.execute(user.sessionId);
     return null;
   }
 

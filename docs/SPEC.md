@@ -293,12 +293,23 @@ model User {
   email            String   @unique
   passwordHash     String
   name             String
-  refreshTokenHash String?
   isDemo           Boolean  @default(false)
   calendarToken    String?  @unique // secret of the private calendar link
   createdAt        DateTime @default(now())
   resumes          Resume[]
   jobs             Job[]
+  sessions         Session[]
+}
+
+model Session { // one logged-in device or browser
+  id                String   @id
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash         String
+  previousTokenHash String?  // still accepted for a minute after rotatedAt
+  rotatedAt         DateTime
+
+  @@index([userId])
 }
 
 model Resume {
@@ -382,7 +393,7 @@ Base URL from env. JWT access token in `Authorization: Bearer`. All success resp
 | POST | /auth/login | `{ email, password }` | same |
 | POST | /auth/demo | – | logs into the demo user |
 | POST | /auth/refresh | `{ refreshToken }` | rotates refresh token |
-| POST | /auth/logout | – | clears refresh hash |
+| POST | /auth/logout | – | ends the session of this device |
 | GET | /auth/me | – | user |
 | POST | /resumes/upload | multipart `file` (PDF ≤ 2 MB) | becomes active |
 | POST | /resumes/text | `{ text }` | becomes active |

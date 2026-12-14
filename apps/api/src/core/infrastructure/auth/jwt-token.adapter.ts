@@ -3,7 +3,11 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Env } from '../../../common/config/env.validation';
-import type { ITokenService, TokenPair } from '../../domain/ports/token-service.port';
+import type {
+  ITokenService,
+  RefreshTokenOwner,
+  TokenPair,
+} from '../../domain/ports/token-service.port';
 
 const ACCESS_TOKEN_TTL = '15m';
 const REFRESH_TOKEN_TTL = '7d';
@@ -15,35 +19,30 @@ export class JwtTokenAdapter implements ITokenService {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
-  async issue(userId: string): Promise<TokenPair> {
+  async issue(userId: string, sessionId?: string): Promise<TokenPair> {
+    const payload = { sub: userId, ...(sessionId && { sid: sessionId }) };
     const [accessToken, refreshToken] = await Promise.all([
-      this.jwt.signAsync(
-        { sub: userId },
-        {
-          secret: this.config.get('JWT_ACCESS_SECRET', { infer: true }),
-          expiresIn: ACCESS_TOKEN_TTL,
-        },
-      ),
-      this.jwt.signAsync(
-        { sub: userId },
-        {
-          secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
-          expiresIn: REFRESH_TOKEN_TTL,
-          // Keeps two tokens issued in the same second different.
-          jwtid: randomUUID(),
-        },
-      ),
+      this.jwt.signAsync(payload, {
+        secret: this.config.get('JWT_ACCESS_SECRET', { infer: true }),
+        expiresIn: ACCESS_TOKEN_TTL,
+      }),
+      this.jwt.signAsync(payload, {
+        secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
+        expiresIn: REFRESH_TOKEN_TTL,
+        // Keeps two tokens issued in the same second different.
+        jwtid: randomUUID(),
+      }),
     ]);
     return { accessToken, refreshToken };
   }
 
-  async verifyRefreshToken(token: string): Promise<string | null> {
+  async verifyRefreshToken(token: string): Promise<RefreshTokenOwner | null> {
     try {
-      const { sub } = await this.jwt.verifyAsync<{ sub: string }>(token, {
+      const { sub, sid } = await this.jwt.verifyAsync<{ sub: string; sid?: string }>(token, {
         secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
         algorithms: ['HS256'],
       });
-      return sub;
+      return { userId: sub, sessionId: sid };
     } catch {
       return null;
     }

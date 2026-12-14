@@ -14,6 +14,7 @@ import { BcryptHasherAdapter } from '../../core/infrastructure/auth/bcrypt-hashe
 import { JwtTokenAdapter } from '../../core/infrastructure/auth/jwt-token.adapter';
 import { JwtStrategy } from '../../core/infrastructure/auth/jwt.strategy';
 import { PrismaDemoContentAdapter } from '../../core/infrastructure/demo/prisma-demo-content.adapter';
+import { PrismaSessionRepository } from '../../core/infrastructure/repositories/prisma-session.repository';
 import { PrismaUserRepository } from '../../core/infrastructure/repositories/prisma-user.repository';
 import { AuthController } from './auth.controller';
 
@@ -23,6 +24,7 @@ import { AuthController } from './auth.controller';
   controllers: [AuthController],
   providers: [
     { provide: 'IUserRepository', useClass: PrismaUserRepository },
+    { provide: 'ISessionRepository', useClass: PrismaSessionRepository },
     { provide: 'IDemoContent', useClass: PrismaDemoContentAdapter },
     { provide: 'IHasher', useClass: BcryptHasherAdapter },
     { provide: 'ITokenService', useClass: JwtTokenAdapter },

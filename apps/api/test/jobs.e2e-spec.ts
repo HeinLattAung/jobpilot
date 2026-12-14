@@ -10,6 +10,7 @@ import { InMemoryResumeRepository } from './fakes/in-memory-resume.repository';
 import { InMemoryAiUsageRepository, InMemoryInterviewRepository } from './fakes/interview.fakes';
 import { InMemoryResumeReviewRepository, SUGGESTIONS } from './fakes/resume-review.fakes';
 import { InMemoryTaskRepository } from './fakes/in-memory-task.repository';
+import { InMemorySessionRepository } from './fakes/in-memory-session.repository';
 import { InMemoryUserRepository } from './fakes/in-memory-user.repository';
 
 const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
@@ -29,6 +30,8 @@ describe('Jobs (e2e)', () => {
   beforeEach(async () => {
     const jobs = new InMemoryJobRepository();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider('ISessionRepository')
+      .useValue(new InMemorySessionRepository())
       .overrideProvider('IUserRepository')
       .useValue(new InMemoryUserRepository())
       .overrideProvider('IJobRepository')

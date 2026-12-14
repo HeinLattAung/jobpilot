@@ -48,8 +48,8 @@ model User {
   email                    String    @unique
   passwordHash             String
   name                     String
+  /// Not used any more: logins are in Session. Kept until no running version reads these three.
   refreshTokenHash         String?
-  /// The token swapped out last. It keeps working briefly, in case the new one never arrived.
   previousRefreshTokenHash String?
   refreshTokenRotatedAt    DateTime?
   isDemo                   Boolean   @default(false)
@@ -61,6 +61,20 @@ model User {
   resumes                  Resume[]
   jobs                     Job[]
   aiUsage                  AiUsage[]
+  sessions                 Session[]
+}
+
+/// One logged-in device or browser. The shared demo account has none.
+model Session {
+  id                String   @id
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash         String
+  /// The token swapped out last. It keeps working briefly, in case the new one never arrived.
+  previousTokenHash String?
+  rotatedAt         DateTime
+
+  @@index([userId])
 }
 
 model Resume {

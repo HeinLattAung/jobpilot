@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/config/app.setup';
+import { InMemorySessionRepository } from './fakes/in-memory-session.repository';
 import { InMemoryUserRepository } from './fakes/in-memory-user.repository';
 
 const ada = { name: 'Ada', email: 'ada@example.com', password: 'password1' };
@@ -22,6 +23,8 @@ describe('Auth (e2e)', () => {
   beforeEach(async () => {
     users = new InMemoryUserRepository();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider('ISessionRepository')
+      .useValue(new InMemorySessionRepository())
       .overrideProvider('IUserRepository')
       .useValue(users)
       .overrideProvider('IDemoContent')
@@ -51,6 +54,19 @@ describe('Auth (e2e)', () => {
 
     await post('/auth/logout').set('Authorization', `Bearer ${second.accessToken}`).expect(200);
     await post('/auth/refresh', { refreshToken: third.body.data.refreshToken }).expect(401);
+  });
+
+  it('keeps a phone and a laptop logged in, and logs out one at a time', async () => {
+    const { email, password } = ada;
+    const { body: signUp } = await post('/auth/register', ada).expect(201);
+    const { body: logIn } = await post('/auth/login', { email, password }).expect(200);
+    const refresh = (refreshToken: string) => post('/auth/refresh', { refreshToken });
+
+    const laptop = (await refresh(signUp.data.refreshToken).expect(200)).body.data;
+    const phone = (await refresh(logIn.data.refreshToken).expect(200)).body.data;
+    await post('/auth/logout').set('Authorization', `Bearer ${phone.accessToken}`).expect(200);
+    await refresh(phone.refreshToken).expect(401);
+    await refresh(laptop.refreshToken).expect(200);
   });
 
   it('treats emails as case-insensitive', async () => {

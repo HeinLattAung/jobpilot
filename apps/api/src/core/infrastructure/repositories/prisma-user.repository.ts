@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { NewUser, RefreshTokenState, User } from '../../domain/entities/user';
+import type { NewUser, User } from '../../domain/entities/user';
 import { EmailTakenError } from '../../domain/errors/email-taken.error';
 import type { IUserRepository } from '../../domain/repositories/user.repository';
 import { PrismaService } from '../prisma/prisma.service';
@@ -40,28 +40,5 @@ export class PrismaUserRepository implements IUserRepository {
 
   async delete(userId: string): Promise<void> {
     await this.prisma.user.deleteMany({ where: { id: userId } });
-  }
-
-  async setRefreshTokenHash(userId: string, hash: string | null): Promise<void> {
-    await this.prisma.user.updateMany({
-      where: { id: userId },
-      data: {
-        refreshTokenHash: hash,
-        previousRefreshTokenHash: null,
-        refreshTokenRotatedAt: null,
-      },
-    });
-  }
-
-  async replaceRefreshToken(
-    userId: string,
-    currentHash: string,
-    next: RefreshTokenState,
-  ): Promise<boolean> {
-    const { count } = await this.prisma.user.updateMany({
-      where: { id: userId, refreshTokenHash: currentHash },
-      data: next,
-    });
-    return count === 1;
   }
 }

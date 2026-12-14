@@ -6,6 +6,7 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/config/app.setup';
 import { buildPdf } from './fakes/build-pdf';
 import { InMemoryResumeRepository } from './fakes/in-memory-resume.repository';
+import { InMemorySessionRepository } from './fakes/in-memory-session.repository';
 import { InMemoryUserRepository } from './fakes/in-memory-user.repository';
 
 const LINES = Array.from(
@@ -35,6 +36,8 @@ describe('Resumes (e2e)', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider('ISessionRepository')
+      .useValue(new InMemorySessionRepository())
       .overrideProvider('IUserRepository')
       .useValue(new InMemoryUserRepository())
       .overrideProvider('IResumeRepository')

@@ -16,7 +16,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   /** The return value becomes `request.user`. */
-  validate(payload: { sub: string }): CurrentUser {
-    return { id: payload.sub };
+  validate(payload: { sub: string; sid?: string }): CurrentUser {
+    return { id: payload.sub, sessionId: payload.sid };
   }
 }
