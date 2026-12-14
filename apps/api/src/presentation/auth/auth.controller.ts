@@ -31,9 +31,14 @@ import { RefreshUseCase } from '../../core/application/auth/use-cases/refresh.us
 import { UpdateProfileUseCase } from '../../core/application/auth/use-cases/update-profile.use-case';
 import { RegisterUseCase } from '../../core/application/auth/use-cases/register.use-case';
 
-/** Rate limit: 10 requests per minute per IP on each route. */
+/**
+ * Requests per minute per IP on the routes that open a session, against password guessing.
+ * The others keep the normal limit: every page load refreshes the session, so a low limit there
+ * would lock out people who open many tabs or share one connection.
+ */
+const LOGIN_LIMIT = { default: { limit: 10, ttl: 60_000 } };
+
 @ApiTags('auth')
-@Throttle({ default: { limit: 10, ttl: 60_000 } })
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -49,6 +54,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @Throttle(LOGIN_LIMIT)
   @ResponseMessage('Account created')
   @ApiOperation({ summary: 'Create an account and log in' })
   register(@Body() dto: RegisterDto): Promise<AuthSession> {
@@ -57,6 +63,7 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @Throttle(LOGIN_LIMIT)
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('Logged in')
   @ApiOperation({ summary: 'Log in with email and password' })
@@ -66,6 +73,7 @@ export class AuthController {
 
   @Public()
   @Post('demo')
+  @Throttle(LOGIN_LIMIT)
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('Logged in to the demo account')
   @ApiOperation({ summary: 'Log in to the shared demo account' })

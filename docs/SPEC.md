@@ -421,7 +421,7 @@ Base URL from env. JWT access token in `Authorization: Bearer`. All success resp
 | GET | /job-search | `?q=&country=` | open jobs from the job sites; 15 per minute |
 | GET | /ai-usage | | `{ used, limit }` for today; over the limit, AI endpoints return 429 `AI_LIMIT_REACHED` |
 
-**Throttling:** global 100 req/min per IP; `/auth/*` 10/min; `/cover-letter` and `POST /analysis` 5/min.
+**Throttling:** global 100 req/min per IP; `/auth/register`, `/auth/login` and `/auth/demo` 10/min; `/cover-letter` and `POST /analysis` 5/min.
 
 **Demo user protection:** demo user cannot change password/delete account; a nightly reset is optional (skip for MVP).
 

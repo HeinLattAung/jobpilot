@@ -129,9 +129,22 @@ describe('Auth (e2e)', () => {
     await post('/auth/login', { email: ada.email, password: ada.password }).expect(401);
   });
 
-  it('limits login attempts to 10 per minute', async () => {
-    for (let i = 0; i < 10; i++) await post('/auth/login', { email: 'x' }).expect(400);
-    const res = await post('/auth/login', { email: 'x' }).expect(429);
+  it.each([
+    ['/auth/login', 400],
+    ['/auth/register', 400],
+    ['/auth/demo', 404],
+  ])('limits %s to 10 attempts per minute', async (path, status) => {
+    for (let i = 0; i < 10; i++) await post(path, { email: 'x' }).expect(status);
+    const res = await post(path, { email: 'x' }).expect(429);
     expect(res.body).toMatchObject({ success: false, code: 'RATE_LIMITED' });
+  });
+
+  it('keeps people logged in when they open many pages in a minute', async () => {
+    const { body } = await post('/auth/register', ada).expect(201);
+    let { refreshToken } = body.data;
+    for (let page = 0; page < 30; page++) {
+      const res = await post('/auth/refresh', { refreshToken }).expect(200);
+      refreshToken = res.body.data.refreshToken;
+    }
   });
 });
