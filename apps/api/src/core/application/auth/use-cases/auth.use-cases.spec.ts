@@ -115,14 +115,15 @@ describe('RefreshUseCase', () => {
     jest.useRealTimers();
   });
 
-  it('answers both of two simultaneous refreshes', async () => {
+  it('gives simultaneous refreshes the same session, so neither ends the other', async () => {
     const { register, refresh } = setup();
     const { refreshToken } = await register.execute(ada);
     const results = await Promise.all([
       refresh.execute(refreshToken),
       refresh.execute(refreshToken),
     ]);
-    expect(results[0].refreshToken).not.toBe(results[1].refreshToken);
+    expect(results[0].refreshToken).toBe(results[1].refreshToken);
+    await expect(refresh.execute(results[0].refreshToken)).resolves.toBeDefined();
   });
 
   it('rejects invalid tokens and tokens of deleted users', async () => {

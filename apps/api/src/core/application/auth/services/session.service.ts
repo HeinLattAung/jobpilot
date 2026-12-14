@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuthSession, UserProfile } from '@jobpilot/shared';
+import { TtlCache } from '../../../../common/utils/ttl-cache';
 import type { User } from '../../../domain/entities/user';
 import type { IHasher } from '../../../domain/ports/hasher.port';
 import type { ITokenService } from '../../../domain/ports/token-service.port';
@@ -8,6 +9,7 @@ import type { IUserRepository } from '../../../domain/repositories/user.reposito
 
 const REUSE_GRACE_MS = 60_000;
 const MAX_ROTATE_ATTEMPTS = 3;
+const MAX_RECENT_SESSIONS = 1000;
 
 export function toUserProfile(user: User): UserProfile {
   return { id: user.id, email: user.email, name: user.name, isDemo: user.isDemo };
@@ -24,6 +26,9 @@ function digest(token: string): string {
 /** Issues and rotates token pairs; shared by the register, login, demo and refresh use cases. */
 @Injectable()
 export class SessionService {
+  /** New sessions by the digest of the token they were swapped for. */
+  private readonly recent = new TtlCache<AuthSession | null>(REUSE_GRACE_MS, MAX_RECENT_SESSIONS);
+
   constructor(
     @Inject('IUserRepository') private readonly users: IUserRepository,
     @Inject('ITokenService') private readonly tokens: ITokenService,
@@ -40,16 +45,39 @@ export class SessionService {
     return { user: toUserProfile(user), ...pair };
   }
 
-  /** Returns null when the refresh token is invalid, expired, logged out or already used. */
+  /**
+   * Returns null when the refresh token is invalid, expired, logged out or already used.
+   * A page reloaded during a refresh sends the same token twice. Both requests get the same new
+   * session; with two, the one that finishes last would end the one the page has received.
+   */
   async rotate(refreshToken: string): Promise<AuthSession | null> {
     const userId = await this.tokens.verifyRefreshToken(refreshToken);
     if (!userId) return null;
+    const token = digest(refreshToken);
+    let isNew = false;
+    const session = await this.recent.get(token, () => {
+      isNew = true;
+      return this.swap(userId, token);
+    });
+    if (isNew || !session) return session;
+
+    const user = await this.users.findById(userId);
+    if (!user) return null;
+    const isCurrent =
+      user.isDemo ||
+      (user.refreshTokenHash !== null &&
+        (await this.hasher.compare(digest(session.refreshToken), user.refreshTokenHash)));
+    // Logged out or refreshed again since then: the remembered session no longer counts.
+    return isCurrent ? { ...session, user: toUserProfile(user) } : this.swap(userId, token);
+  }
+
+  private async swap(userId: string, token: string): Promise<AuthSession | null> {
     for (let attempt = 1; attempt <= MAX_ROTATE_ATTEMPTS; attempt++) {
       const user = await this.users.findById(userId);
       // Many visitors share the demo account. One stored hash would log out all but the newest.
       if (user?.isDemo) return this.start(user);
       if (!user?.refreshTokenHash) return null;
-      const replaced = await this.replacedToken(user, digest(refreshToken));
+      const replaced = await this.replacedToken(user, token);
       if (!replaced) return null;
 
       const pair = await this.tokens.issue(user.id);
