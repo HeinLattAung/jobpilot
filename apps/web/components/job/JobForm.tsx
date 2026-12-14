@@ -26,12 +26,15 @@ import { STATUS_LABELS } from '@/lib/format';
 interface JobFormProps {
   /** The job to edit. Leave it out to add a new one. */
   job?: JobDetail;
+  /** What a new job starts with. */
+  initial?: CreateJobFormValues;
   pending: boolean;
   onSubmit: (input: CreateJobInput) => void;
   onCancel: () => void;
 }
 
-export function JobForm({ job, pending, onSubmit, onCancel }: JobFormProps) {
+export function JobForm({ job, initial, pending, onSubmit, onCancel }: JobFormProps) {
+  const start = job ?? initial;
   const { register, control, handleSubmit, formState } = useForm<
     CreateJobFormValues,
     unknown,
@@ -39,12 +42,12 @@ export function JobForm({ job, pending, onSubmit, onCancel }: JobFormProps) {
   >({
     resolver: zodResolver(createJobSchema),
     defaultValues: {
-      company: job?.company ?? '',
-      title: job?.title ?? '',
-      description: job?.description ?? '',
-      url: job?.url ?? '',
-      location: job?.location ?? '',
-      salary: job?.salary ?? '',
+      company: start?.company ?? '',
+      title: start?.title ?? '',
+      description: start?.description ?? '',
+      url: start?.url ?? '',
+      location: start?.location ?? '',
+      salary: start?.salary ?? '',
       status: job?.status ?? 'SAVED',
     },
   });
