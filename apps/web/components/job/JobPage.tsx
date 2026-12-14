@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AnalysisPanel } from '@/components/analysis/AnalysisPanel';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CoverLetterTab } from '@/components/cover-letter/CoverLetterTab';
+import { EmailTab, type EmailDraft } from '@/components/email/EmailTab';
 import { InterviewTab, type Drafts } from '@/components/interview/InterviewTab';
 import { ResumeTab } from '@/components/resume-review/ResumeTab';
 import { PlanTab } from '@/components/tasks/PlanTab';
@@ -15,12 +16,22 @@ import { HistoryTab } from './HistoryTab';
 import { JobHeader } from './JobHeader';
 import { NotesTab } from './NotesTab';
 
-const JOB_TABS = ['description', 'plan', 'resume', 'cover-letter', 'interview', 'notes', 'history'];
+const JOB_TABS = [
+  'description',
+  'plan',
+  'resume',
+  'cover-letter',
+  'email',
+  'interview',
+  'notes',
+  'history',
+];
 
 /** `tab` is the tab to open first, from the link. */
 export function JobPage({ id, tab }: { id: string; tab?: string }) {
   const [resumeLines, setResumeLines] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<Drafts>({});
+  const [email, setEmail] = useState<EmailDraft>({});
   const { data: job, error, refetch } = useJob(id);
   if (!job) {
     return error ? (
@@ -52,6 +63,7 @@ export function JobPage({ id, tab }: { id: string; tab?: string }) {
               <TabsTrigger value="plan">Plan</TabsTrigger>
               <TabsTrigger value="resume">Resume</TabsTrigger>
               <TabsTrigger value="cover-letter">Cover letter</TabsTrigger>
+              <TabsTrigger value="email">Email</TabsTrigger>
               <TabsTrigger value="interview">Interview</TabsTrigger>
               <TabsTrigger value="notes">Notes</TabsTrigger>
               <TabsTrigger value="history">History</TabsTrigger>
@@ -69,6 +81,9 @@ export function JobPage({ id, tab }: { id: string; tab?: string }) {
             </TabsContent>
             <TabsContent value="cover-letter">
               <CoverLetterTab jobId={id} />
+            </TabsContent>
+            <TabsContent value="email">
+              <EmailTab job={job} draft={email} onDraftChange={setEmail} />
             </TabsContent>
             <TabsContent value="interview">
               <InterviewTab jobId={id} drafts={drafts} onDraftsChange={setDrafts} />

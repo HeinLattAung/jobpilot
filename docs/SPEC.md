@@ -105,6 +105,12 @@
 - It runs only when clicked and passes on only the address, title, main heading and selected text. They travel after the "#" of the address, so no server sees them until the user adds the job.
 - **AC:** a guest logs in first and then gets the filled-in form; a job that is already on the board is pointed out; without selected text the form says what to do.
 
+### US-18 Email writer (v2.3)
+- On the job page "Email" tab: the user picks what the email is for (apply, ask for news, say thank you after an interview, reply to their email, withdraw), a tone, and can add notes. For a reply they paste the email they got. The first choice fits the job's status.
+- The AI uses only facts from the resume and the notes. Missing facts become [placeholders], which are listed until they are filled in. In a reply it never accepts or promises anything that is not in the notes.
+- The user edits the email, then opens it in Gmail or the mail app, or copies it. JobPilot never sends email, and neither the email nor the pasted message is saved.
+- It counts for the daily AI limit. "Follow up" on the dashboard opens this tab.
+
 ## 3. Tech Stack
 
 | Layer | Choice |
@@ -399,6 +405,7 @@ Base URL from env. JWT access token in `Authorization: Bearer`. All success resp
 **v2 endpoints**
 | Method | Path | Body | Notes |
 |---|---|---|---|
+| POST | /jobs/:id/email | `{ kind, tone, notes, received? }` | returns `{ subject, body }`, not saved; `received` is required for `REPLY`; throttled 5/min |
 | GET | /jobs/:id/interview | | questions with all answers, newest first |
 | POST | /jobs/:id/interview | | writes new questions, replaces the old ones; throttled 5/min |
 | POST | /jobs/:id/interview/:questionId/answers | `{ answer }` | returns the updated question; throttled 10/min |

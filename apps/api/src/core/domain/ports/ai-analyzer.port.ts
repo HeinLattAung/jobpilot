@@ -1,5 +1,7 @@
 import type {
   AnswerFeedback,
+  EmailInput,
+  EmailView,
   Length,
   QuestionKind,
   ResumeSuggestion,
@@ -33,11 +35,18 @@ export interface AnswerInput extends JobInput {
   previous?: { answer: string; score: number };
 }
 
+export interface EmailRequest extends JobInput, EmailInput {
+  applicantName: string;
+  /** Null when the user has not applied yet. */
+  daysSinceApplied: number | null;
+}
+
 /** All methods throw `AiError` when the provider fails or returns unusable output. */
 export interface IAiAnalyzer {
   readonly modelName: string;
   analyze(resumeText: string, jobDescription: string): Promise<AnalysisResult>;
   coverLetter(input: CoverLetterInput): Promise<string>;
+  email(input: EmailRequest): Promise<EmailView>;
   interviewQuestions(input: JobInput): Promise<NewQuestion[]>;
   /** Only suggestions that quote the resume and add no new facts. */
   improveResume(input: JobInput): Promise<ResumeSuggestion[]>;

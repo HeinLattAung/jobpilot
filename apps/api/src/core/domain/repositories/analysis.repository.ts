@@ -6,6 +6,7 @@ export interface JobForAnalysis {
   title: string;
   description: string;
   applicantName: string;
+  appliedAt: Date | null;
   analysis: Analysis | null;
 }
 

@@ -18,6 +18,7 @@ Paste a job description, see how well your resume fits, get an honest cover lett
 
 - **AI match score**: required skills, what matches, what is missing, and three tips for each job
 - **Resume improver** that rewords your own lines for each job and rejects any skill or number that is not in your resume
+- **Email writer** for applying, asking for news, saying thank you and replying, opened in your own Gmail to check and send
 - **Interview practice** with questions from the job and your resume, a score for each answer and a better way to say it
 - **Cover letters** in two tones and lengths, using only facts from your resume
 - **Kanban board** with drag and drop by mouse, touch or keyboard, and a search box

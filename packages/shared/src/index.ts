@@ -8,6 +8,7 @@ export * from './schemas/resume';
 export * from './schemas/job';
 export * from './schemas/job-search';
 export * from './schemas/analysis';
+export * from './schemas/email';
 export * from './schemas/interview';
 export * from './schemas/resume-review';
 export * from './schemas/task';

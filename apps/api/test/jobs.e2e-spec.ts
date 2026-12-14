@@ -189,6 +189,19 @@ describe('Jobs (e2e)', () => {
     expect(limited.body.code).toBe('RATE_LIMITED');
   });
 
+  it('writes an email, and needs the message to answer one', async () => {
+    const created = await call('post', '/jobs', job).expect(201);
+    const path = `/jobs/${created.body.data.id}/email`;
+    const input = { kind: 'REPLY', tone: 'FORMAL', notes: '' };
+    const received = 'Can you come on Monday?';
+    const noResume = await call('post', path, { ...input, received }).expect(400);
+    expect(noResume.body.code).toBe('NO_ACTIVE_RESUME');
+    await call('post', '/resumes/text', { text: 'React developer. '.repeat(20) }).expect(201);
+    await call('post', path, input).expect(400);
+    const { body } = await call('post', path, { ...input, received }).expect(200);
+    expect(body.data).toEqual({ subject: 'REPLY for Acme', body: 'Dear hiring team' });
+  });
+
   it('practices for an interview', async () => {
     await call('post', '/resumes/text', { text: 'React developer. '.repeat(20) }).expect(201);
     const created = await call('post', '/jobs', job).expect(201);

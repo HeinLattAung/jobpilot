@@ -5,24 +5,17 @@ import Link from 'next/link';
 import { Length, Tone } from '@jobpilot/shared';
 import { Copy, FileText } from 'lucide-react';
 import { toast } from 'sonner';
+import { Choice } from '@/components/common/Choice';
 import { EmptyState } from '@/components/common/EmptyState';
 import { SubmitButton } from '@/components/common/SubmitButton';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAnalysis, useGenerateCoverLetter } from '@/hooks/useAnalysis';
 import { useResume } from '@/hooks/useResume';
 import { errorMessage } from '@/lib/api-client';
 
-const TONES: Record<Tone, string> = { FORMAL: 'Formal', FRIENDLY: 'Friendly' };
+export const TONES: Record<Tone, string> = { FORMAL: 'Formal', FRIENDLY: 'Friendly' };
 const LENGTHS: Record<Length, string> = {
   SHORT: 'Short, about 150 words',
   MEDIUM: 'Medium, about 250 words',
@@ -127,34 +120,6 @@ export function CoverLetterTab({ jobId }: { jobId: string }) {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-interface ChoiceProps<T extends string> {
-  id: string;
-  label: string;
-  labels: Record<T, string>;
-  value: T;
-  onChange: (value: T) => void;
-}
-
-function Choice<T extends string>({ id, label, labels, value, onChange }: ChoiceProps<T>) {
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Select value={value} onValueChange={(next) => onChange(next as T)}>
-        <SelectTrigger id={id} className="min-w-32">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {(Object.keys(labels) as T[]).map((key) => (
-            <SelectItem key={key} value={key}>
-              {labels[key]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </div>
   );
 }

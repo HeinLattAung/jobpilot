@@ -12,6 +12,7 @@ import { clientIp } from './common/utils/client-ip';
 import { PrismaModule } from './core/infrastructure/prisma/prisma.module';
 import { AnalysisModule } from './presentation/analysis/analysis.module';
 import { AuthModule } from './presentation/auth/auth.module';
+import { EmailModule } from './presentation/email/email.module';
 import { HealthController } from './presentation/health/health.controller';
 import { InterviewModule } from './presentation/interview/interview.module';
 import { JobSearchModule } from './presentation/job-search/job-search.module';
@@ -41,6 +42,7 @@ import { TasksModule } from './presentation/tasks/tasks.module';
     JobsModule,
     JobSearchModule,
     AnalysisModule,
+    EmailModule,
     InterviewModule,
     ResumeReviewModule,
     StatsModule,

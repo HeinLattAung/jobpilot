@@ -19,6 +19,7 @@ export class PrismaAnalysisRepository implements IAnalysisRepository {
         company: true,
         title: true,
         description: true,
+        appliedAt: true,
         analysis: true,
         user: { select: { name: true } },
       },

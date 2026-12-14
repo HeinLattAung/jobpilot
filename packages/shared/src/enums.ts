@@ -30,6 +30,16 @@ export const QuestionKind = {
 } as const;
 export type QuestionKind = (typeof QuestionKind)[keyof typeof QuestionKind];
 
+/** What an email to the company is for. */
+export const EmailKind = {
+  APPLY: 'APPLY',
+  FOLLOW_UP: 'FOLLOW_UP',
+  THANK_YOU: 'THANK_YOU',
+  REPLY: 'REPLY',
+  WITHDRAW: 'WITHDRAW',
+} as const;
+export type EmailKind = (typeof EmailKind)[keyof typeof EmailKind];
+
 /** A TODO belongs to a whole day, or to no day; an INTERVIEW always has an exact time. */
 export const TaskKind = { TODO: 'TODO', INTERVIEW: 'INTERVIEW' } as const;
 export type TaskKind = (typeof TaskKind)[keyof typeof TaskKind];

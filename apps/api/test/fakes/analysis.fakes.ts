@@ -1,9 +1,15 @@
-import type { AnswerFeedback, CoverLetterOptions, ResumeSuggestion } from '@jobpilot/shared';
+import type {
+  AnswerFeedback,
+  CoverLetterOptions,
+  EmailView,
+  ResumeSuggestion,
+} from '@jobpilot/shared';
 import type { Analysis, AnalysisResult } from '../../src/core/domain/entities/analysis';
 import type { NewQuestion } from '../../src/core/domain/entities/interview';
 import type {
   AnswerInput,
   CoverLetterInput,
+  EmailRequest,
   IAiAnalyzer,
 } from '../../src/core/domain/ports/ai-analyzer.port';
 import type { IAnalysisQueue } from '../../src/core/domain/ports/analysis-queue.port';
@@ -30,6 +36,7 @@ export class FakeAnalyzer implements IAiAnalyzer {
   errors: Error[] = [];
   analyzed: { resumeText: string; jobDescription: string }[] = [];
   letters: CoverLetterInput[] = [];
+  emails: EmailRequest[] = [];
   reviewed: AnswerInput[] = [];
 
   async analyze(resumeText: string, jobDescription: string): Promise<AnalysisResult> {
@@ -44,6 +51,13 @@ export class FakeAnalyzer implements IAiAnalyzer {
     if (error) throw error;
     this.letters.push(input);
     return `Letter for ${input.company}`;
+  }
+
+  async email(input: EmailRequest): Promise<EmailView> {
+    const error = this.errors.shift();
+    if (error) throw error;
+    this.emails.push(input);
+    return { subject: `${input.kind} for ${input.company}`, body: 'Dear hiring team' };
   }
 
   async interviewQuestions(): Promise<NewQuestion[]> {

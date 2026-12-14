@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { AnswerFeedback, ResumeSuggestion } from '@jobpilot/shared';
+import type { AnswerFeedback, EmailView, ResumeSuggestion } from '@jobpilot/shared';
 import type { AnalysisResult } from '../../domain/entities/analysis';
 import type { NewQuestion } from '../../domain/entities/interview';
 import { keepHonest } from '../../domain/entities/resume-review';
@@ -7,15 +7,18 @@ import { AiError } from '../../domain/errors/ai.error';
 import type {
   AnswerInput,
   CoverLetterInput,
+  EmailRequest,
   IAiAnalyzer,
   JobInput,
 } from '../../domain/ports/ai-analyzer.port';
 import { parseAnalysis } from './analysis.schema';
+import { parseEmail } from './email.schema';
 import { parseFeedback, parseQuestions } from './interview.schema';
 import { parseSuggestions } from './resume-review.schema';
 import {
   buildAnalysisPrompt,
   buildCoverLetterPrompt,
+  buildEmailPrompt,
   buildJsonRepairPrompt,
   buildQuestionsPrompt,
   buildResumePrompt,
@@ -59,6 +62,10 @@ export abstract class LlmAnalyzer implements IAiAnalyzer {
 
   reviewAnswer(input: AnswerInput): Promise<AnswerFeedback> {
     return this.askJson(buildReviewPrompt(input), parseFeedback);
+  }
+
+  email(input: EmailRequest): Promise<EmailView> {
+    return this.askJson(buildEmailPrompt(input), parseEmail);
   }
 
   async coverLetter(input: CoverLetterInput): Promise<string> {

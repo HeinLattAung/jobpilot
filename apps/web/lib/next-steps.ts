@@ -55,9 +55,15 @@ export function nextSteps(jobs: JobCard[], hasResume: boolean, tasks: TaskView[]
     .map((job) => ({ job, days: followUpDays(job) }))
     .filter((entry): entry is { job: JobCard; days: number } => entry.days !== null)
     .sort((a, b) => b.days - a.days)
-    .map(({ job, days }) =>
-      forJob(job, 'follow-up', `Follow up with ${job.company}`, `${job.title}, ${days} days quiet`),
-    );
+    .map(({ job, days }) => ({
+      ...forJob(
+        job,
+        'follow-up',
+        `Follow up with ${job.company}`,
+        `${job.title}, ${days} days quiet`,
+      ),
+      href: `/jobs/${job.id}?tab=email`,
+    }));
   const toApply = jobs
     .filter((job) => job.status === JobStatus.SAVED && isStrongMatch(job))
     .sort((a, b) => (b.analysis?.matchScore ?? 0) - (a.analysis?.matchScore ?? 0))
