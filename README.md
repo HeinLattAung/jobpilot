@@ -8,6 +8,10 @@ Paste a job description, see how well your resume fits, get an honest cover lett
 
 **API docs:** https://jobpilot-api-v9ke.onrender.com/docs
 
+[![Watch the JobPilot video](docs/screenshots/video.png)](docs/jobpilot-promo.mp4)
+
+**Watch the video** (1:28, with sound): click the picture above.
+
 ![Kanban board with five columns of job cards](docs/screenshots/board.png)
 
 | Job page | Dashboard | Phone, dark mode |
